@@ -1,0 +1,23 @@
+{
+  "name": "pushkar-patade-portfolio",
+  "version": "1.0.0",
+  "description": "Portfolio of Pushkar Patade - Cybersecurity, MERN Stack & AI Engineer",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [
+    "portfolio",
+    "cybersecurity",
+    "mern-stack",
+    "ai-agent",
+    "langgraph",
+    "react",
+    "pushkar-patade"
+  ],
+  "author": "Pushkar Patade",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}
