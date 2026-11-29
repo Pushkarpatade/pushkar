@@ -171,16 +171,13 @@
     .view-panel {
       display: none;
       width: 100%;
-      animation: fadeIn 0.4s ease forwards;
+      opacity: 0;
+      transition: opacity 0.3s ease;
     }
 
     .view-panel.active {
       display: block;
-    }
-
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(10px); }
-      to { opacity: 1; transform: translateY(0); }
+      opacity: 1;
     }
 
     /* ========================================================
@@ -189,17 +186,17 @@
     #view-home {
       position: relative;
       width: 100%;
-      height: 2800px; /* High performance smooth scroll scrubbing distance */
+      height: 2800px; /* Generous smooth scroll scrubbing distance */
     }
 
-    /* Canvas Stage */
+    /* Canvas Stage - Fixed to Viewport at all times */
     #canvas-container {
       position: fixed;
       top: 0;
       left: 0;
       width: 100vw;
       height: 100vh;
-      z-index: 10;
+      z-index: 1;
       pointer-events: none;
       display: flex;
       align-items: center;
@@ -229,6 +226,7 @@
       flex-direction: column;
       justify-content: space-between;
       padding: 100px 50px 36px 50px;
+      transition: opacity 0.15s ease-out, transform 0.15s ease-out;
     }
 
     /* Top/Middle Hero Content: 2-column editorial */
@@ -652,6 +650,14 @@
 <body>
 
   <!-- ==========================================
+       FULL-SCREEN PINNED CANVAS ENGINE
+       (Direct child of body: immune to any scroll shifts or container transforms!)
+       ========================================== -->
+  <div id="canvas-container">
+    <canvas id="animation-canvas"></canvas>
+  </div>
+
+  <!-- ==========================================
        TOP FIXED NAVIGATION BAR (Folioblox Header)
        ========================================== -->
   <header>
@@ -683,11 +689,6 @@
        TAB 1: HOME (Canvas Scroll + Editorial Hero)
        ========================================== -->
   <div id="view-home" class="view-panel active">
-    <!-- Pinned Canvas Stage -->
-    <div id="canvas-container">
-      <canvas id="animation-canvas"></canvas>
-    </div>
-
     <!-- Editorial Hero Overlay (Matches Reference Image) -->
     <div class="hero-overlay">
       <!-- 2-Column Main Row -->
@@ -1126,13 +1127,26 @@
       images.push(img);
     }
 
-    // Scroll progress mapping
+    // Scroll progress mapping with smooth hero dissolve
     function onScroll() {
       if (!isHomeActive) return;
       const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
       if (maxScroll <= 0) return;
       const progress = Math.max(0, Math.min(1, window.scrollY / maxScroll));
       targetFrame = progress * (TOTAL_FRAMES - 1);
+
+      // Dissolve hero text gracefully so the animation is 100% visible throughout the entire viewport
+      const heroOverlay = document.querySelector('.hero-overlay');
+      const scrollHint = document.querySelector('.scroll-hint');
+      if (heroOverlay) {
+        const opacity = Math.max(0, 1 - (window.scrollY / 450));
+        heroOverlay.style.opacity = opacity;
+        heroOverlay.style.transform = `translateY(${-window.scrollY * 0.35}px)`;
+        heroOverlay.style.pointerEvents = opacity < 0.1 ? 'none' : 'auto';
+      }
+      if (scrollHint) {
+        scrollHint.style.opacity = Math.max(0, 1 - (window.scrollY / 200));
+      }
     }
     window.addEventListener('scroll', onScroll, { passive: true });
 
@@ -1166,17 +1180,32 @@
         targetPanel.classList.add('active');
       }
 
-      // Manage Canvas Visibility
+      // Manage Canvas Visibility & Viewport State
       const canvasContainer = document.getElementById('canvas-container');
+      const heroOverlay = document.querySelector('.hero-overlay');
+      const scrollHint = document.querySelector('.scroll-hint');
+
       if (tabId === 'home') {
         isHomeActive = true;
         canvasContainer.style.display = 'flex';
+        if (heroOverlay) {
+          heroOverlay.style.display = 'flex';
+          heroOverlay.style.opacity = '1';
+          heroOverlay.style.transform = 'translateY(0)';
+          heroOverlay.style.pointerEvents = 'auto';
+        }
+        if (scrollHint) {
+          scrollHint.style.display = 'flex';
+          scrollHint.style.opacity = '0.85';
+        }
         document.body.style.height = '2800px';
         window.scrollTo({ top: 0, behavior: 'instant' });
         render(Math.round(currentFrame));
       } else {
         isHomeActive = false;
         canvasContainer.style.display = 'none';
+        if (heroOverlay) heroOverlay.style.display = 'none';
+        if (scrollHint) scrollHint.style.display = 'none';
         document.body.style.height = 'auto';
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
