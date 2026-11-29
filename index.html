@@ -1,1551 +1,216 @@
 <!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Scroll Animation</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: #0b0d11;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+    /* Scroll container to provide height for scrubbing */
+    #scroll-track {
+      height: 500vh;
+      position: relative;
+      width: 100%;
+    }
+    /* Pinned viewport canvas wrapper */
+    #canvas-container {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: #0b0d11;
+    }
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      object-fit: cover;
+    }
+    /* Minimalist smooth loader indicator (auto-fades out) */
+    #loading-indicator {
+      position: fixed;
+      bottom: 2rem;
+      right: 2rem;
+      z-index: 100;
+      color: rgba(255, 255, 255, 0.7);
+      font-family: ui-monospace, monospace;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      pointer-events: none;
+      transition: opacity 0.5s ease;
+      background: rgba(15, 18, 24, 0.75);
+      padding: 6px 12px;
+      border-radius: 9999px;
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+  </style>
+</head>
+<body>
 
-<html class="light" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_standard" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}
-.bg-grid-pattern {
-  background-image: radial-gradient(rgba(148, 163, 184, 0.2) 1px, transparent 1px);
-  background-size: 24px 24px;
-}
-</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = {
-    darkMode: "class",
-    theme: {
-      extend: {
-        "colors": {
-          "background": "#f8fafc",
-          "surface": "#f8fafc",
-          "surface-container-lowest": "#ffffff",
-          "surface-container-low": "#ffffff",
-          "surface-container": "#f1f5f9",
-          "surface-container-high": "#e2e8f0",
-          "surface-container-highest": "#cbd5e1",
-          "on-surface": "#0f172a",
-          "on-surface-variant": "#475569",
-          "outline": "#94a3b8",
-          "outline-variant": "#e2e8f0",
-          "primary": "#006194",
-          "on-primary": "#ffffff",
-          "primary-container": "#0284c7",
-          "on-primary-container": "#ffffff",
-          "secondary": "#4f46e5",
-          "on-secondary": "#ffffff",
-          "secondary-container": "#4338ca",
-          "tertiary": "#0284c7",
-          "on-tertiary": "#ffffff",
-          "tertiary-container": "#0369a1",
-          "surface-bright": "#ffffff",
-          "surface-dim": "#e2e8f0",
-          "error": "#ba1a1a",
-          "error-container": "#fee2e2",
-          "on-error-container": "#991b1b"
-        },
-        "borderRadius": {
-          "DEFAULT": "0.25rem",
-          "lg": "0.5rem",
-          "xl": "0.75rem",
-          "full": "9999px"
-        },
-        "spacing": {
-          "space-sm": "0.5rem",
-          "margin-mobile": "1.25rem",
-          "margin": "2rem",
-          "space-xs": "0.25rem",
-          "gutter": "1.5rem",
-          "space-lg": "1.5rem",
-          "space-xl": "2.5rem",
-          "gutter-mobile": "1rem",
-          "space-md": "1rem"
-        },
-        "fontFamily": {
-          "code-inline": [
-            "JetBrains Mono"
-          ],
-          "headline-lg": [
-            "Inter"
-          ],
-          "display-xl-mobile": [
-            "Inter"
-          ],
-          "body-lg": [
-            "Inter"
-          ],
-          "display-xl": [
-            "Inter"
-          ],
-          "label-mono-sm": [
-            "JetBrains Mono"
-          ],
-          "body-md": [
-            "Inter"
-          ],
-          "headline-md": [
-            "Inter"
-          ],
-          "body-sm": [
-            "Inter"
-          ],
-          "badge-tech": [
-            "JetBrains Mono"
-          ],
-          "title-sm": [
-            "Inter"
-          ],
-          "headline-lg-mobile": [
-            "Inter"
-          ]
-        },
-        "fontSize": {
-          "code-inline": [
-            "13px",
-            {
-              "lineHeight": "18px",
-              "fontWeight": "500"
-            }
-          ],
-          "headline-lg": [
-            "36px",
-            {
-              "lineHeight": "44px",
-              "letterSpacing": "-0.025em",
-              "fontWeight": "600"
-            }
-          ],
-          "display-xl-mobile": [
-            "38px",
-            {
-              "lineHeight": "44px",
-              "letterSpacing": "-0.03em",
-              "fontWeight": "700"
-            }
-          ],
-          "body-lg": [
-            "16px",
-            {
-              "lineHeight": "26px",
-              "letterSpacing": "-0.01em",
-              "fontWeight": "400"
-            }
-          ],
-          "display-xl": [
-            "56px",
-            {
-              "lineHeight": "64px",
-              "letterSpacing": "-0.035em",
-              "fontWeight": "700"
-            }
-          ],
-          "label-mono-sm": [
-            "11px",
-            {
-              "lineHeight": "16px",
-              "letterSpacing": "0.06em",
-              "fontWeight": "500"
-            }
-          ],
-          "body-md": [
-            "14px",
-            {
-              "lineHeight": "22px",
-              "letterSpacing": "-0.006em",
-              "fontWeight": "400"
-            }
-          ],
-          "headline-md": [
-            "24px",
-            {
-              "lineHeight": "32px",
-              "letterSpacing": "-0.02em",
-              "fontWeight": "600"
-            }
-          ],
-          "body-sm": [
-            "13px",
-            {
-              "lineHeight": "20px",
-              "fontWeight": "400"
-            }
-          ],
-          "badge-tech": [
-            "10px",
-            {
-              "lineHeight": "14px",
-              "letterSpacing": "0.08em",
-              "fontWeight": "600"
-            }
-          ],
-          "title-sm": [
-            "18px",
-            {
-              "lineHeight": "26px",
-              "letterSpacing": "-0.015em",
-              "fontWeight": "500"
-            }
-          ],
-          "headline-lg-mobile": [
-            "28px",
-            {
-              "lineHeight": "34px",
-              "letterSpacing": "-0.02em",
-              "fontWeight": "600"
-            }
-          ]
-        }
-      },
-    },
-  }</script></head><body class="bg-slate-50 font-body-md text-slate-900 antialiased selection:bg-sky-100 selection:text-sky-900 bg-grid-pattern"><header class="fixed top-0 w-full z-50 bg-white/90 backdrop-blur-xl border-b border-slate-200/80 shadow-[0_1px_6px_rgba(0,0,0,0.03)]">
-  <div class="h-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
-    <!-- Brand -->
-    <a href="#home" class="flex items-center gap-2.5 shrink-0 group">
-      <div class="h-9 w-9 rounded-xl bg-gradient-to-tr from-sky-600 via-indigo-600 to-cyan-500 p-0.5 shadow-md shadow-sky-500/20 flex items-center justify-center group-hover:scale-105 transition-transform">
-        <div class="w-full h-full bg-slate-950 rounded-[10px] flex items-center justify-center font-code-inline font-bold text-xs text-sky-400 tracking-tighter">PP</div>
-      </div>
-      <div class="flex items-center gap-2">
-        <span class="font-title-sm text-title-sm tracking-tight font-bold text-slate-900">PUSHKAR PATADE</span>
-        <span class="hidden sm:inline-block font-badge-tech text-badge-tech uppercase px-2 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200/70 font-semibold">CYBER / AI</span>
-      </div>
-    </a>
+  <!-- Scroll Track for Smooth Scrubbing -->
+  <div id="scroll-track"></div>
 
-    <!-- Desktop Navigation Links -->
-    <nav class="hidden xl:flex items-center gap-0.5 bg-slate-100/90 p-1 rounded-xl border border-slate-200/80">
-      <a class="px-2.5 py-1 text-xs font-semibold rounded-lg text-slate-900 hover:text-sky-600 hover:bg-white transition-all" href="#home">Home</a>
-      <a class="px-2.5 py-1 text-xs font-semibold rounded-lg text-slate-600 hover:text-sky-600 hover:bg-white transition-all" href="#about">About</a>
-      <a class="px-2.5 py-1 text-xs font-semibold rounded-lg text-slate-600 hover:text-sky-600 hover:bg-white transition-all" href="#education">Education</a>
-      <a class="px-2.5 py-1 text-xs font-semibold rounded-lg text-slate-600 hover:text-sky-600 hover:bg-white transition-all" href="#skills">Skills</a>
-      <a class="px-2.5 py-1 text-xs font-semibold rounded-lg text-slate-600 hover:text-sky-600 hover:bg-white transition-all" href="#projects">Projects</a>
-      <a class="px-2.5 py-1 text-xs font-semibold rounded-lg text-slate-600 hover:text-sky-600 hover:bg-white transition-all" href="#experience">Experience</a>
-      <a class="px-2.5 py-1 text-xs font-semibold rounded-lg text-slate-600 hover:text-sky-600 hover:bg-white transition-all" href="#research">Research</a>
-      <a class="px-2.5 py-1 text-xs font-semibold rounded-lg text-slate-600 hover:text-sky-600 hover:bg-white transition-all" href="#honors">Hackathons</a>
-      <a class="px-2.5 py-1 text-xs font-semibold rounded-lg text-indigo-700 bg-indigo-50 hover:bg-indigo-100 transition-all" href="#chatbot">Ask AI</a>
-      <a class="px-2.5 py-1 text-xs font-semibold rounded-lg text-slate-600 hover:text-sky-600 hover:bg-white transition-all" href="#contact">Contact</a>
-    </nav>
+  <!-- Pinned Canvas Stage -->
+  <div id="canvas-container">
+    <canvas id="animation-canvas"></canvas>
+  </div>
 
-    <!-- Right Controls -->
-    <div class="flex items-center gap-2.5 shrink-0">
-      <a class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 text-white hover:bg-slate-800 text-xs font-semibold transition-all shadow-sm" href="Pushkar_Patade_Resume.pdf" download="Pushkar_Patade_Resume.pdf">
-        <span class="material-symbols-outlined text-sky-400 text-sm">download</span>
-        <span>Resume</span>
-      </a>
+  <!-- Subtle Loading Progress (disappears once ready) -->
+  <div id="loading-indicator">LOADING FRAMES: 0%</div>
+
+  <script>
+    const TOTAL_FRAMES = 270;
+    const canvas = document.getElementById('animation-canvas');
+    const ctx = canvas.getContext('2d', { alpha: false });
+    const loader = document.getElementById('loading-indicator');
+
+    const frames = new Array(TOTAL_FRAMES);
+    let loadedCount = 0;
+    let targetProgress = 0;
+    let currentProgress = 0;
+    let renderedFrame = -1;
+
+    // Helper: Zero-padded frame file name
+    function getFrameUrl(index) {
+      const pad = String(index + 1).padStart(3, '0');
+      return `frames/ezgif-frame-${pad}.jpg`;
+    }
+
+    // Set canvas dimensions respecting Device Pixel Ratio
+    function resizeCanvas() {
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = window.innerWidth * dpr;
+      canvas.height = window.innerHeight * dpr;
+      canvas.style.width = window.innerWidth + 'px';
+      canvas.style.height = window.innerHeight + 'px';
       
-      <a href="#about" class="block w-8 h-8 rounded-full overflow-hidden ring-2 ring-sky-500/30 hover:ring-sky-500 transition-all shrink-0">
-        <img alt="Pushkar Patade" class="w-full h-full object-cover object-top" src="pushkar_profile.jpg"/>
-      </a>
-
-      <!-- Mobile Menu Toggle Button -->
-      <button id="mobile-menu-btn" aria-label="Toggle Navigation" class="xl:hidden p-2 rounded-lg bg-slate-100 border border-slate-200 text-slate-700 hover:bg-slate-200 transition-colors">
-        <span class="material-symbols-outlined text-xl" id="menu-icon">menu</span>
-      </button>
-    </div>
-  </div>
-
-  <!-- Mobile Drawer -->
-  <div id="mobile-menu" class="hidden xl:hidden border-t border-slate-200 bg-white/95 backdrop-blur-xl px-4 py-3 shadow-xl">
-    <nav class="flex flex-col gap-1.5 font-body-sm text-body-sm font-semibold">
-      <a href="#home" class="mobile-nav-link px-3 py-2 rounded-lg text-slate-900 hover:bg-slate-100">Home</a>
-      <a href="#about" class="mobile-nav-link px-3 py-2 rounded-lg text-slate-700 hover:bg-slate-100">About Pushkar</a>
-      <a href="#education" class="mobile-nav-link px-3 py-2 rounded-lg text-slate-700 hover:bg-slate-100">Education (CGPA: 7.28)</a>
-      <a href="#skills" class="mobile-nav-link px-3 py-2 rounded-lg text-slate-700 hover:bg-slate-100">Skills Arsenal</a>
-      <a href="#projects" class="mobile-nav-link px-3 py-2 rounded-lg text-indigo-700 bg-indigo-50 flex items-center justify-between">
-        <span>Live Deployed Projects</span>
-        <span class="text-[10px] font-badge-tech px-2 py-0.5 rounded bg-emerald-500 text-white">2 LIVE</span>
-      </a>
-      <a href="#experience" class="mobile-nav-link px-3 py-2 rounded-lg text-slate-700 hover:bg-slate-100">Internship (Vidhyashala MERN)</a>
-      <a href="#research" class="mobile-nav-link px-3 py-2 rounded-lg text-slate-700 hover:bg-slate-100">Research (IJCRT IF: 7.97)</a>
-      <a href="#honors" class="mobile-nav-link px-3 py-2 rounded-lg text-slate-700 hover:bg-slate-100">Smart India Hackathon Gallery</a>
-      <a href="#chatbot" class="mobile-nav-link px-3 py-2 rounded-lg text-sky-700 bg-sky-50 flex items-center gap-1.5">
-        <span class="material-symbols-outlined text-sm">smart_toy</span>
-        <span>Pushkar AI Assistant</span>
-      </a>
-      <a href="#contact" class="mobile-nav-link px-3 py-2 rounded-lg text-slate-700 hover:bg-slate-100">Contact & Placement</a>
-      <div class="pt-2 border-t border-slate-200 mt-1">
-        <a href="Pushkar_Patade_Resume.pdf" download="Pushkar_Patade_Resume.pdf" class="py-2.5 px-4 rounded-xl bg-slate-900 text-white text-xs font-semibold flex items-center justify-center gap-1.5">
-          <span class="material-symbols-outlined text-sm text-sky-400">download</span>
-          <span>Download Official Resume (PDF)</span>
-        </a>
-      </div>
-    </nav>
-  </div>
-</header><main class="w-full pt-20 bg-slate-50/60 min-h-screen"><div class="flex flex-col w-full text-slate-900">
-<!-- ========================================== -->
-<!-- HERO SECTION                               -->
-<!-- ========================================== -->
-<section class="relative w-full pt-12 pb-24 px-margin-mobile lg:px-margin max-w-7xl mx-auto overflow-hidden" id="home">
-<!-- Ambient Radial Illumination Nodes -->
-<div class="absolute -top-24 left-1/4 w-96 h-96 rounded-full bg-sky-200/40 blur-[120px] pointer-events-none -z-10"></div>
-<div class="absolute top-1/3 -right-24 w-[30rem] h-[30rem] rounded-full bg-indigo-200/35 blur-[140px] pointer-events-none -z-10"></div>
-<div class="absolute bottom-10 left-10 w-80 h-80 rounded-full bg-cyan-100/50 blur-[100px] pointer-events-none -z-10"></div>
-<div class="grid grid-cols-1 lg:grid-cols-12 gap-space-xl items-center">
-<!-- Left Column: Editorial & Value Proposition -->
-<div class="lg:col-span-7 flex flex-col items-start gap-space-lg">
-<!-- Live Status Signal Pill -->
-<div class="inline-flex items-center gap-space-sm px-3.5 py-1.5 rounded-full bg-white/90 border border-slate-200 shadow-sm backdrop-blur-md">
-<span class="relative flex h-2.5 w-2.5">
-<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75"></span>
-<span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
-</span>
-<span class="font-label-mono-sm text-label-mono-sm uppercase tracking-wider text-slate-700 font-semibold">
-            System Online // Available for Opportunities
-          </span>
-</div>
-<!-- Main Headline -->
-<div class="flex flex-col gap-space-xs">
-<h1 class="font-display-xl text-display-xl lg:text-[62px] lg:leading-[70px] tracking-tight font-bold text-slate-950">
-            Building <span class="bg-gradient-to-r from-sky-600 via-indigo-600 to-sky-700 bg-clip-text text-transparent">Intelligent Systems.</span><br/>
-            Securing the <span class="bg-gradient-to-r from-indigo-600 via-cyan-600 to-sky-700 bg-clip-text text-transparent">Digital Future.</span>
-</h1>
-<p class="font-body-lg text-body-lg text-slate-600 max-w-2xl mt-space-sm">
-            I'm <span class="text-slate-900 font-semibold">Pushkar Patade</span>, a Computer Science Engineer passionate about defensive Cybersecurity, full-stack distributed systems, and autonomous multi-agent AI ecosystems.
-          </p>
-</div>
-<!-- Brand Ethos Pill -->
-<div class="flex flex-col gap-2 w-full max-w-2xl">
-  <div class="flex items-center gap-space-sm px-4 py-3 rounded-xl bg-gradient-to-r from-sky-50 via-indigo-50/70 to-white border border-sky-200/90 shadow-sm backdrop-blur-md">
-    <div class="w-7 h-7 rounded-lg bg-sky-600 text-white flex items-center justify-center shrink-0">
-      <span class="material-symbols-outlined text-base">bolt</span>
-    </div>
-    <div class="flex flex-col">
-      <span class="font-badge-tech text-[10px] text-sky-800 font-bold uppercase tracking-wider">AI Acceleration Philosophy</span>
-      <p class="font-code-inline text-code-inline text-slate-900 font-bold mt-0.5">
-        “We can do a lot of work with AI fast and secure.”
-      </p>
-    </div>
-  </div>
-  <div class="flex items-center gap-space-sm px-space-md py-2 rounded-xl bg-white border border-slate-200/90 shadow-sm backdrop-blur-md">
-    <span class="material-symbols-outlined text-indigo-600 text-sm">terminal</span>
-    <p class="font-code-inline text-code-inline text-slate-600">
-      “I don't just learn technologies. I build practical, mission-critical solutions using them.”
-    </p>
-  </div>
-</div>
-<!-- Action CTAs & Social Links -->
-<div class="flex flex-wrap items-center gap-space-md pt-space-xs">
-<a class="inline-flex items-center gap-space-sm px-space-xl py-3.5 rounded-xl bg-slate-900 text-white font-body-md text-body-md font-semibold hover:bg-slate-800 transition-all shadow-md shadow-slate-900/10 group" href="#projects">
-<span>Explore Projects</span>
-<span class="material-symbols-outlined text-base group-hover:translate-x-1 transition-transform">arrow_forward</span>
-</a>
-<a class="inline-flex items-center gap-space-sm px-space-lg py-3.5 rounded-xl bg-white border border-slate-200 text-slate-800 font-body-md text-body-md font-medium hover:bg-slate-50 transition-all shadow-sm" href="#contact">
-<span class="material-symbols-outlined text-indigo-600 text-base">download</span>
-<span>Download Resume</span>
-</a>
-<!-- Social Quick Links -->
-<div class="flex items-center gap-space-xs ml-0 sm:ml-space-sm">
-<a aria-label="GitHub Repository" class="p-3 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-indigo-600 hover:border-slate-300 transition-colors shadow-sm" href="https://github.com/Pushkarpatade" rel="noreferrer" target="_blank">
-<span class="material-symbols-outlined text-lg">code</span>
-</a>
-<a aria-label="LinkedIn Profile" class="p-3 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-indigo-600 hover:border-slate-300 transition-colors shadow-sm" href="https://linkedin.com" rel="noreferrer" target="_blank">
-<span class="material-symbols-outlined text-lg">share</span>
-</a>
-</div>
-</div>
-<!-- Micro Telemetry Stream -->
-<div class="grid grid-cols-3 gap-space-md pt-space-md w-full max-w-xl">
-<div class="flex flex-col p-3 rounded-xl bg-white/60 border border-slate-200/80 shadow-sm">
-<span class="font-headline-md text-headline-md font-bold text-slate-900">15+</span>
-<span class="font-label-mono-sm text-label-mono-sm uppercase text-slate-500 font-medium">Core Systems Built</span>
-</div>
-<div class="flex flex-col p-3 rounded-xl bg-white/60 border border-slate-200/80 shadow-sm">
-<span class="font-headline-md text-headline-md font-bold text-indigo-600">7.28</span>
-<span class="font-label-mono-sm text-label-mono-sm uppercase text-slate-500 font-medium">CGPA B.Tech Cyber</span>
-</div>
-<div class="flex flex-col p-3 rounded-xl bg-white/60 border border-slate-200/80 shadow-sm">
-<span class="font-headline-md text-headline-md font-bold text-sky-600">100%</span>
-<span class="font-label-mono-sm text-label-mono-sm uppercase text-slate-500 font-medium">SOC &amp; Agentic Focus</span>
-</div>
-</div>
-</div>
-<!-- Right Column: Visual Telemetry Hexagon Frame with Headshot -->
-<div class="lg:col-span-5 relative flex justify-center items-center">
-<!-- Structural Edge Glow -->
-<div class="relative w-full max-w-md aspect-square rounded-3xl p-3 bg-gradient-to-br from-indigo-100 via-sky-100 to-slate-100 border border-slate-200/90 shadow-xl shadow-slate-200/60 backdrop-blur-2xl">
-<div class="w-full h-full rounded-2xl bg-white overflow-hidden relative flex flex-col justify-between p-space-md border border-slate-100">
-<!-- Telemetry Header Overlay -->
-<div class="flex items-center justify-between z-10">
-<div class="flex items-center gap-space-xs px-2.5 py-1 rounded-md bg-white/90 border border-slate-200/80 shadow-sm backdrop-blur-md">
-<span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
-<span class="font-badge-tech text-badge-tech text-slate-700 font-semibold">NODE::ARCHITECT_ACTIVE</span>
-</div>
-<span class="font-label-mono-sm text-label-mono-sm text-slate-500 bg-white/80 px-2 py-0.5 rounded border border-slate-200/60">LATENCY: 12ms</span>
-</div>
-<!-- Subject Portrait -->
-<div class="absolute inset-0 z-0">
-<img alt="Pushkar Patade Portrait" class="w-full h-full object-cover object-center hover:scale-105 transition-transform duration-700" src="pushkar_profile.jpg"/>
-<!-- Gradient Shadow Scrim -->
-<div class="absolute inset-0 bg-gradient-to-t from-white via-white/40 to-transparent"></div>
-</div>
-<!-- Telemetry Footer Floating Badges -->
-<div class="z-10 flex flex-col gap-space-xs mt-auto pt-space-xl">
-<div class="flex flex-wrap gap-space-xs">
-<span class="px-2 py-0.5 rounded-md bg-white/95 border border-slate-200 text-indigo-700 font-badge-tech text-badge-tech font-semibold shadow-sm">ZERO TRUST</span>
-<span class="px-2 py-0.5 rounded-md bg-white/95 border border-slate-200 text-sky-700 font-badge-tech text-badge-tech font-semibold shadow-sm">AGENTIC AI</span>
-<span class="px-2 py-0.5 rounded-md bg-white/95 border border-slate-200 text-emerald-700 font-badge-tech text-badge-tech font-semibold shadow-sm">SOC READY</span>
-</div>
-<div class="flex items-center justify-between pt-1">
-<span class="font-title-sm text-title-sm font-semibold text-slate-900">Pushkar Patade</span>
-<span class="font-label-mono-sm text-label-mono-sm font-semibold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-100">PUNE // IN</span>
-</div>
-</div>
-</div>
-</div>
-</div>
-</div>
-</section>
-<!-- ========================================== -->
-<!-- 01 // ABOUT ME SECTION                     -->
-<!-- ========================================== -->
-<section class="w-full py-20 px-margin-mobile lg:px-margin max-w-7xl mx-auto" id="about">
-<div class="flex flex-col gap-space-sm mb-space-xl">
-<span class="font-label-mono-sm text-label-mono-sm text-indigo-600 tracking-widest uppercase font-semibold">01 // ABOUT</span>
-<h2 class="font-headline-lg text-headline-lg font-bold text-slate-900 tracking-tight">Architecting Resilient Intelligence</h2>
-<p class="font-body-lg text-body-lg text-slate-600 max-w-3xl">
-        Bridging the critical divide between hardened defensive cybersecurity and autonomous agentic cognition. I build production-ready digital architectures designed to withstand adversarial conditions while executing complex workflows independently.
-      </p>
-</div>
-<!-- 4 Capability Cards Bento -->
-<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-space-lg">
-<!-- Card 1: Cybersecurity -->
-<div class="group flex flex-col justify-between p-space-lg rounded-2xl bg-white hover:bg-slate-50/80 border border-slate-200 shadow-sm hover:shadow-md transition-all duration-300 relative overflow-hidden">
-<div class="absolute top-0 right-0 w-24 h-24 bg-sky-100/50 rounded-full blur-2xl group-hover:bg-sky-200/60 transition-all"></div>
-<div>
-<div class="w-12 h-12 rounded-xl bg-sky-50 border border-sky-100 flex items-center justify-center text-sky-600 mb-space-md">
-<span class="material-symbols-outlined text-2xl">shield</span>
-</div>
-<h3 class="font-title-sm text-title-sm font-semibold text-slate-900 mb-space-xs">Cybersecurity</h3>
-<p class="font-body-sm text-body-sm text-slate-600 leading-relaxed">
-            Zero Trust Architecture, SIEM implementation, threat modeling, MITRE ATT&amp;CK mapping, vulnerability assessment, and continuous identity verification engines.
-          </p>
-</div>
-<div class="mt-space-lg pt-space-sm flex items-center justify-between border-t border-slate-100">
-<span class="font-badge-tech text-badge-tech text-sky-700 font-semibold">SECURITY CORE</span>
-<span class="material-symbols-outlined text-slate-400 group-hover:text-sky-600 group-hover:translate-x-1 transition-all text-sm">arrow_forward</span>
-</div>
-</div>
-<!-- Card 2: Full-Stack Engineering -->
-<div class="group flex flex-col justify-between p-space-lg rounded-2xl bg-white hover:bg-slate-50/80 border border-slate-200 shadow-sm hover:shadow-md transition-all duration-300 relative overflow-hidden">
-<div class="absolute top-0 right-0 w-24 h-24 bg-indigo-100/50 rounded-full blur-2xl group-hover:bg-indigo-200/60 transition-all"></div>
-<div>
-<div class="w-12 h-12 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 mb-space-md">
-<span class="material-symbols-outlined text-2xl">dns</span>
-</div>
-<h3 class="font-title-sm text-title-sm font-semibold text-slate-900 mb-space-xs">Full-Stack Systems</h3>
-<p class="font-body-sm text-body-sm text-slate-600 leading-relaxed">
-            High-throughput RESTful services, async Python FastAPIs, MERN stack distributed architectures, real-time WebSockets, and secure JWT/OAuth workflows.
-          </p>
-</div>
-<div class="mt-space-lg pt-space-sm flex items-center justify-between border-t border-slate-100">
-<span class="font-badge-tech text-badge-tech text-indigo-700 font-semibold">SCALE &amp; SPEED</span>
-<span class="material-symbols-outlined text-slate-400 group-hover:text-indigo-600 group-hover:translate-x-1 transition-all text-sm">arrow_forward</span>
-</div>
-</div>
-<!-- Card 3: Artificial Intelligence -->
-<div class="group flex flex-col justify-between p-space-lg rounded-2xl bg-white hover:bg-slate-50/80 border border-slate-200 shadow-sm hover:shadow-md transition-all duration-300 relative overflow-hidden">
-<div class="absolute top-0 right-0 w-24 h-24 bg-cyan-100/50 rounded-full blur-2xl group-hover:bg-cyan-200/60 transition-all"></div>
-<div>
-<div class="w-12 h-12 rounded-xl bg-cyan-50 border border-cyan-100 flex items-center justify-center text-cyan-600 mb-space-md">
-<span class="material-symbols-outlined text-2xl">neurology</span>
-</div>
-<h3 class="font-title-sm text-title-sm font-semibold text-slate-900 mb-space-xs">AI &amp; Machine Learning</h3>
-<p class="font-body-sm text-body-sm text-slate-600 leading-relaxed">
-            Retrieval-Augmented Generation (RAG) vector pipelines, localized LLM fine-tuning, computer vision detection, low-latency inference benchmarks with Groq &amp; Gemini.
-          </p>
-</div>
-<div class="mt-space-lg pt-space-sm flex items-center justify-between border-t border-slate-100">
-<span class="font-badge-tech text-badge-tech text-cyan-700 font-semibold">INFERENCE RIG</span>
-<span class="material-symbols-outlined text-slate-400 group-hover:text-cyan-600 group-hover:translate-x-1 transition-all text-sm">arrow_forward</span>
-</div>
-</div>
-<!-- Card 4: Agentic AI -->
-<div class="group flex flex-col justify-between p-space-lg rounded-2xl bg-white hover:bg-slate-50/80 border border-slate-200 shadow-sm hover:shadow-md transition-all duration-300 relative overflow-hidden">
-<div class="absolute top-0 right-0 w-24 h-24 bg-violet-100/50 rounded-full blur-2xl group-hover:bg-violet-200/60 transition-all"></div>
-<div>
-<div class="w-12 h-12 rounded-xl bg-violet-50 border border-violet-100 flex items-center justify-center text-violet-600 mb-space-md">
-<span class="material-symbols-outlined text-2xl">hub</span>
-</div>
-<h3 class="font-title-sm text-title-sm font-semibold text-slate-900 mb-space-xs">Agentic AI</h3>
-<p class="font-body-sm text-body-sm text-slate-600 leading-relaxed">
-            Cyclic state machine orchestration via LangGraph, multi-agent supervisory networks, dynamic tool invoking, adaptive fallback graphs, and self-healing automation.
-          </p>
-</div>
-<div class="mt-space-lg pt-space-sm flex items-center justify-between border-t border-slate-100">
-<span class="font-badge-tech text-badge-tech text-violet-700 font-semibold">AUTONOMOUS GRAPHS</span>
-<span class="material-symbols-outlined text-slate-400 group-hover:text-violet-600 group-hover:translate-x-1 transition-all text-sm">arrow_forward</span>
-</div>
-</div>
-</div>
-</section>
-<!-- ========================================== -->
-<!-- 02 // ACADEMIC FOUNDATION                  -->
-<!-- ========================================== -->
-<section class="w-full py-20 px-margin-mobile lg:px-margin max-w-7xl mx-auto" id="education">
-<div class="flex flex-col gap-space-sm mb-space-xl">
-<span class="font-label-mono-sm text-label-mono-sm text-indigo-600 tracking-widest uppercase font-semibold">02 // ACADEMIC FOUNDATION</span>
-<h2 class="font-headline-lg text-headline-lg font-bold text-slate-900 tracking-tight">Education &amp; Credentials</h2>
-<p class="font-body-lg text-body-lg text-slate-600 max-w-2xl">
-        Rigorous engineering foundations with specialized curriculum in Threat Intelligence, Cryptography, and Applied Computer Science.
-      </p>
-</div>
-<!-- Timeline Container -->
-<div class="relative pl-6 sm:pl-10 space-y-8">
-<!-- Glow Vertical Bar -->
-<div class="absolute left-2.5 sm:left-4 top-2 bottom-2 w-0.5 bg-gradient-to-b from-indigo-500 via-sky-400 to-slate-200"></div>
-<!-- Node 1: MIT ADT University -->
-<div class="relative group">
-<div class="absolute -left-6 sm:-left-10 top-1.5 flex items-center justify-center w-6 h-6 rounded-full bg-indigo-50 border border-indigo-200 group-hover:bg-indigo-600 transition-colors">
-<div class="w-2.5 h-2.5 rounded-full bg-indigo-600 group-hover:bg-white transition-colors"></div>
-</div>
-<div class="p-space-lg rounded-2xl bg-white border border-slate-200 shadow-sm hover:shadow-md transition-all">
-<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-xs mb-space-xs">
-<span class="font-title-sm text-title-sm font-bold text-slate-900">MIT ADT University, Pune</span>
-<div class="flex items-center gap-space-xs">
-<span class="font-badge-tech text-badge-tech px-2.5 py-1 rounded bg-indigo-50 border border-indigo-100 text-indigo-700 font-semibold">CGPA: 7.28</span>
-<span class="font-label-mono-sm text-label-mono-sm text-slate-500">2022 – 2026</span>
-</div>
-</div>
-<p class="font-body-md text-body-md text-indigo-600 font-medium mb-space-xs">
-            B.Tech in Computer Science and Engineering (Specialization: Cybersecurity)
-          </p>
-<p class="font-body-sm text-body-sm text-slate-600 max-w-3xl leading-relaxed">
-            Focused on Network Security protocols, Cryptographic Primitives, Distributed Forensics, Threat Hunting, and Machine Learning applications for anomaly detection. Actively published research and spearheaded university cyber-defense hackathon teams.
-          </p>
-<div class="flex flex-wrap gap-space-xs mt-space-md">
-<span class="px-2.5 py-1 rounded-md bg-slate-100 border border-slate-200 font-badge-tech text-badge-tech text-slate-700">Threat Intelligence</span>
-<span class="px-2.5 py-1 rounded-md bg-slate-100 border border-slate-200 font-badge-tech text-badge-tech text-slate-700">Cryptography</span>
-<span class="px-2.5 py-1 rounded-md bg-slate-100 border border-slate-200 font-badge-tech text-badge-tech text-slate-700">SIEM Operations</span>
-</div>
-</div>
-</div>
-<!-- Node 2: Senior Secondary -->
-<div class="relative group">
-<div class="absolute -left-6 sm:-left-10 top-1.5 flex items-center justify-center w-6 h-6 rounded-full bg-sky-50 border border-sky-200 group-hover:bg-sky-600 transition-colors">
-<div class="w-2.5 h-2.5 rounded-full bg-sky-600 group-hover:bg-white transition-colors"></div>
-</div>
-<div class="p-space-lg rounded-2xl bg-white border border-slate-200 shadow-sm hover:shadow-md transition-all">
-<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-xs mb-space-xs">
-<span class="font-title-sm text-title-sm font-bold text-slate-900">Modern English School, Belhe</span>
-<span class="font-label-mono-sm text-label-mono-sm text-slate-500">Class XII • CBSE</span>
-</div>
-<p class="font-body-md text-body-md text-sky-600 font-medium mb-space-xs">
-            Senior Secondary – Physics, Chemistry, and Mathematics (PCM)
-          </p>
-<p class="font-body-sm text-body-sm text-slate-600 max-w-2xl">
-            Rigorous background in analytical mechanics, advanced algebra, algorithmic problem solving, and introductory computing logic.
-          </p>
-</div>
-</div>
-<!-- Node 3: Secondary Education -->
-<div class="relative group">
-<div class="absolute -left-6 sm:-left-10 top-1.5 flex items-center justify-center w-6 h-6 rounded-full bg-cyan-50 border border-cyan-200 group-hover:bg-cyan-600 transition-colors">
-<div class="w-2.5 h-2.5 rounded-full bg-cyan-600 group-hover:bg-white transition-colors"></div>
-</div>
-<div class="p-space-lg rounded-2xl bg-white border border-slate-200 shadow-sm hover:shadow-md transition-all">
-<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-xs mb-space-xs">
-<span class="font-title-sm text-title-sm font-bold text-slate-900">Kukadi Valley Public School (KVPS), Yadgaon</span>
-<span class="font-label-mono-sm text-label-mono-sm text-slate-500">Class X • CBSE</span>
-</div>
-<p class="font-body-md text-body-md text-cyan-600 font-medium mb-space-xs">
-            Secondary School Education
-          </p>
-<p class="font-body-sm text-body-sm text-slate-600 max-w-2xl">
-            Established distinction in competitive STEM contests, regional mathematics Olympiads, and computational science foundations.
-          </p>
-</div>
-</div>
-</div>
-</section>
-<!-- ========================================== -->
-<!-- 03 // TECHNICAL ARSENAL (SKILLS MATRIX)    -->
-<!-- ========================================== -->
-<section class="w-full py-20 px-margin-mobile lg:px-margin max-w-7xl mx-auto" id="skills">
-<div class="flex flex-col gap-space-sm mb-space-xl">
-<span class="font-label-mono-sm text-label-mono-sm text-indigo-600 tracking-widest uppercase font-semibold">03 // EXPERTISE</span>
-<h2 class="font-headline-lg text-headline-lg font-bold text-slate-900 tracking-tight">Technical Arsenal</h2>
-<p class="font-body-lg text-body-lg text-slate-600 max-w-2xl">
-        Curated stack spanning system-level low latency protocols to high-level multi-agent state machines.
-      </p>
-</div>
-<!-- 7 Categorized Modules Grid -->
-<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-space-lg">
-<!-- Category 1: Programming Languages -->
-<div class="p-space-lg rounded-2xl bg-white border border-slate-200 shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
-<div>
-<div class="flex items-center justify-between mb-space-md">
-<span class="font-title-sm text-title-sm font-semibold text-slate-900">Languages</span>
-<span class="material-symbols-outlined text-indigo-600 text-lg">code</span>
-</div>
-<div class="flex flex-wrap gap-2">
-<span class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200/80 text-slate-800 font-code-inline text-code-inline font-medium">Python</span>
-<span class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200/80 text-slate-800 font-code-inline text-code-inline font-medium">JavaScript (ES6+)</span>
-<span class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200/80 text-slate-800 font-code-inline text-code-inline font-medium">Java</span>
-<span class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200/80 text-slate-800 font-code-inline text-code-inline font-medium">SQL</span>
-<span class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200/80 text-slate-800 font-code-inline text-code-inline font-medium">Bash Scripting</span>
-</div>
-</div>
-<div class="mt-space-lg pt-space-sm font-label-mono-sm text-label-mono-sm text-indigo-600 font-semibold border-t border-slate-100">
-          EXECUTION RUNTIME
-        </div>
-</div>
-<!-- Category 2: Frontend Engineering -->
-<div class="p-space-lg rounded-2xl bg-white border border-slate-200 shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
-<div>
-<div class="flex items-center justify-between mb-space-md">
-<span class="font-title-sm text-title-sm font-semibold text-slate-900">Frontend</span>
-<span class="material-symbols-outlined text-sky-600 text-lg">devices</span>
-</div>
-<div class="flex flex-wrap gap-2">
-<span class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200/80 text-slate-800 font-code-inline text-code-inline font-medium">React.js</span>
-<span class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200/80 text-slate-800 font-code-inline text-code-inline font-medium">Tailwind CSS</span>
-<span class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200/80 text-slate-800 font-code-inline text-code-inline font-medium">HTML5 &amp; Modern DOM</span>
-<span class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200/80 text-slate-800 font-code-inline text-code-inline font-medium">Responsive Systems</span>
-<span class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200/80 text-slate-800 font-code-inline text-code-inline font-medium">Vite</span>
-</div>
-</div>
-<div class="mt-space-lg pt-space-sm font-label-mono-sm text-label-mono-sm text-sky-600 font-semibold border-t border-slate-100">
-          REACTIVE INTERFACES
-        </div>
-</div>
-<!-- Category 3: Backend & Services -->
-<div class="p-space-lg rounded-2xl bg-white border border-slate-200 shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
-<div>
-<div class="flex items-center justify-between mb-space-md">
-<span class="font-title-sm text-title-sm font-semibold text-slate-900">Backend Architecture</span>
-<span class="material-symbols-outlined text-indigo-600 text-lg">rotate_90_degrees_ccw</span>
-</div>
-<div class="flex flex-wrap gap-2">
-<span class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200/80 text-slate-800 font-code-inline text-code-inline font-medium">Node.js</span>
-<span class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200/80 text-slate-800 font-code-inline text-code-inline font-medium">Express.js</span>
-<span class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200/80 text-slate-800 font-code-inline text-code-inline font-medium">FastAPI (Async)</span>
-<span class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200/80 text-slate-800 font-code-inline text-code-inline font-medium">REST APIs</span>
-<span class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200/80 text-slate-800 font-code-inline text-code-inline font-medium">WebSockets</span>
-</div>
-</div>
-<div class="mt-space-lg pt-space-sm font-label-mono-sm text-label-mono-sm text-indigo-600 font-semibold border-t border-slate-100">
-          HIGH-THROUGHPUT PIPELINES
-        </div>
-</div>
-<!-- Category 4: AI, ML & Agentic Systems -->
-<div class="p-space-lg rounded-2xl bg-white border border-slate-200 shadow-sm hover:shadow-md transition-all flex flex-col justify-between md:col-span-2 lg:col-span-2">
-<div>
-<div class="flex items-center justify-between mb-space-md">
-<div class="flex items-center gap-space-xs">
-<span class="font-title-sm text-title-sm font-semibold text-slate-900">AI, ML &amp; Agentic Orchestration</span>
-<span class="px-2 py-0.5 rounded bg-sky-50 border border-sky-200 text-sky-700 font-badge-tech text-badge-tech font-semibold">SPECIALIZED</span>
-</div>
-<span class="material-symbols-outlined text-sky-600 text-lg">smart_toy</span>
-</div>
-<div class="flex flex-wrap gap-2">
-<span class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200/80 text-slate-800 font-code-inline text-code-inline font-medium">LangGraph (State Graphs)</span>
-<span class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200/80 text-slate-800 font-code-inline text-code-inline font-medium">LangChain</span>
-<span class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200/80 text-slate-800 font-code-inline text-code-inline font-medium">Autonomous Agentic AI</span>
-<span class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200/80 text-slate-800 font-code-inline text-code-inline font-medium">RAG (Vector Stores)</span>
-<span class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200/80 text-slate-800 font-code-inline text-code-inline font-medium">LLMs (Gemini, Llama)</span>
-<span class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200/80 text-slate-800 font-code-inline text-code-inline font-medium">Groq LPU Acceleration</span>
-<span class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200/80 text-slate-800 font-code-inline text-code-inline font-medium">PyTorch</span>
-<span class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200/80 text-slate-800 font-code-inline text-code-inline font-medium">OpenCV</span>
-</div>
-</div>
-<div class="mt-space-lg pt-space-sm font-label-mono-sm text-label-mono-sm text-sky-700 font-semibold border-t border-slate-100">
-          AGENT SUPERVISOR // TOOLS GRAPH // EMBEDDING RETRIEVAL
-        </div>
-</div>
-<!-- Category 5: Databases -->
-<div class="p-space-lg rounded-2xl bg-white border border-slate-200 shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
-<div>
-<div class="flex items-center justify-between mb-space-md">
-<span class="font-title-sm text-title-sm font-semibold text-slate-900">Data Stores</span>
-<span class="material-symbols-outlined text-indigo-600 text-lg">database</span>
-</div>
-<div class="flex flex-wrap gap-2">
-<span class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200/80 text-slate-800 font-code-inline text-code-inline font-medium">MongoDB</span>
-<span class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200/80 text-slate-800 font-code-inline text-code-inline font-medium">PostgreSQL</span>
-<span class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200/80 text-slate-800 font-code-inline text-code-inline font-medium">MySQL</span>
-<span class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200/80 text-slate-800 font-code-inline text-code-inline font-medium">SQLite</span>
-</div>
-</div>
-<div class="mt-space-lg pt-space-sm font-label-mono-sm text-label-mono-sm text-indigo-600 font-semibold border-t border-slate-100">
-          SCHEMA &amp; VECTOR PERSISTENCE
-        </div>
-</div>
-<!-- Category 6: Cybersecurity Operations -->
-<div class="p-space-lg rounded-2xl bg-white border border-slate-200 shadow-sm hover:shadow-md transition-all flex flex-col justify-between md:col-span-2 lg:col-span-2">
-<div>
-<div class="flex items-center justify-between mb-space-md">
-<div class="flex items-center gap-space-xs">
-<span class="font-title-sm text-title-sm font-semibold text-slate-900">Cybersecurity &amp; SOC Operations</span>
-<span class="px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-700 font-badge-tech text-badge-tech font-semibold">HARDENED</span>
-</div>
-<span class="material-symbols-outlined text-emerald-600 text-lg">lock</span>
-</div>
-<div class="flex flex-wrap gap-2">
-<span class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200/80 text-slate-800 font-code-inline text-code-inline font-medium">SOC Operations</span>
-<span class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200/80 text-slate-800 font-code-inline text-code-inline font-medium">SIEM Management</span>
-<span class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200/80 text-slate-800 font-code-inline text-code-inline font-medium">MITRE ATT&amp;CK Matrix</span>
-<span class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200/80 text-slate-800 font-code-inline text-code-inline font-medium">OWASP Top 10</span>
-<span class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200/80 text-slate-800 font-code-inline text-code-inline font-medium">Linux Hardening</span>
-<span class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200/80 text-slate-800 font-code-inline text-code-inline font-medium">Network Security</span>
-<span class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200/80 text-slate-800 font-code-inline text-code-inline font-medium">Zero Trust Architecture</span>
-</div>
-</div>
-<div class="mt-space-lg pt-space-sm font-label-mono-sm text-label-mono-sm text-emerald-700 font-semibold border-t border-slate-100">
-          ACTIVE DEFENSE // THREAT MITIGATION PROTOCOLS
-        </div>
-</div>
-<!-- Category 7: Developer Tools & DevOps -->
-<div class="p-space-lg rounded-2xl bg-white border border-slate-200 shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
-<div>
-<div class="flex items-center justify-between mb-space-md">
-<span class="font-title-sm text-title-sm font-semibold text-slate-900">Developer Toolchain</span>
-<span class="material-symbols-outlined text-sky-600 text-lg">build</span>
-</div>
-<div class="flex flex-wrap gap-2">
-<span class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200/80 text-slate-800 font-code-inline text-code-inline font-medium">Git &amp; GitHub</span>
-<span class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200/80 text-slate-800 font-code-inline text-code-inline font-medium">Docker</span>
-<span class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200/80 text-slate-800 font-code-inline text-code-inline font-medium">Postman</span>
-<span class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200/80 text-slate-800 font-code-inline text-code-inline font-medium">VS Code</span>
-</div>
-</div>
-<div class="mt-space-lg pt-space-sm font-label-mono-sm text-label-mono-sm text-sky-600 font-semibold border-t border-slate-100">
-          CONTAINERIZATION &amp; CI/CD
-        </div>
-</div>
-</div>
-</section>
-<!-- ========================================== -->
-<!-- 04 // FEATURED PROJECTS & WORKS            -->
-<!-- ========================================== -->
-<section class="w-full py-20 px-margin-mobile lg:px-margin max-w-7xl mx-auto" id="projects">
-<div class="flex flex-col gap-space-sm mb-space-xl">
-<span class="font-label-mono-sm text-label-mono-sm text-indigo-600 tracking-widest uppercase font-semibold">04 // SELECTED WORKS</span>
-<h2 class="font-headline-lg text-headline-lg font-bold text-slate-900 tracking-tight">Engineering Breakthroughs</h2>
-<p class="font-body-lg text-body-lg text-slate-600 max-w-3xl">
-        Production architectures, autonomous multi-agent solutions, and cybersecurity defense engines deployed with end-to-end telemetry.
-      </p>
-</div>
-<!-- Projects Grid -->
-<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-space-lg">
-<!-- Project 1: TravelPilot (Flagship Agentic AI) -->
-<div class="group flex flex-col justify-between rounded-2xl bg-white border border-slate-200 shadow-sm hover:shadow-md transition-all duration-300 overflow-hidden">
-<div class="p-space-lg flex flex-col gap-space-md">
-<div class="flex items-center justify-between">
-<span class="px-2.5 py-1 rounded bg-sky-50 border border-sky-100 font-badge-tech text-badge-tech text-sky-700 uppercase font-semibold">AGENTIC SUPERVISOR</span>
-<div class="flex items-center gap-2">
-  <a class="px-2.5 py-1 rounded bg-sky-100 border border-sky-200 font-badge-tech text-badge-tech text-sky-800 hover:bg-sky-600 hover:text-white transition-all flex items-center gap-1 font-bold shadow-sm" href="https://travel-agent-final99.onrender.com/" rel="noreferrer" target="_blank">
-    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-    <span>LIVE DEMO</span>
-  </a>
-  <a class="text-slate-500 hover:text-indigo-600 transition-colors" href="https://github.com/Pushkarpatade/travel-agent-final99" rel="noreferrer" target="_blank" title="GitHub Repository">
-    <span class="material-symbols-outlined text-lg">code</span>
-  </a>
-</div>
-</div>
-<div>
-<h3 class="font-title-sm text-title-sm font-bold text-slate-900 group-hover:text-indigo-600 transition-colors">TravelPilot</h3>
-<p class="font-body-sm text-body-sm text-indigo-600 font-medium mt-0.5">Intelligent Trip Planning &amp; Disruption Management Agent</p>
-</div>
-<p class="font-body-sm text-body-sm text-slate-600 leading-relaxed">
-            Autonomous multi-agent system orchestrating dynamic trip adjustments during airline delays, severe meteorological conditions, and schedule conflicts without user manual intervention.
-          </p>
-<div class="flex flex-wrap gap-1.5 pt-space-xs">
-<span class="px-2 py-0.5 rounded bg-slate-100 border border-slate-200/70 font-badge-tech text-badge-tech text-slate-700">LangGraph</span>
-<span class="px-2 py-0.5 rounded bg-slate-100 border border-slate-200/70 font-badge-tech text-badge-tech text-slate-700">FastAPI</span>
-<span class="px-2 py-0.5 rounded bg-slate-100 border border-slate-200/70 font-badge-tech text-badge-tech text-slate-700">Gemini API</span>
-<span class="px-2 py-0.5 rounded bg-slate-100 border border-slate-200/70 font-badge-tech text-badge-tech text-slate-700">React</span>
-</div>
-</div>
-<div class="px-space-lg py-3 bg-slate-50 border-t border-slate-200/80 flex items-center justify-between">
-<span class="font-label-mono-sm text-label-mono-sm text-slate-500 font-medium">STATE MACHINE GRAPH</span>
-<span class="font-code-inline text-code-inline text-sky-700 font-semibold">ACTIVE AGENT</span>
-</div>
-</div>
-<!-- Project 2: BharatAgentic -->
-<div class="group flex flex-col justify-between rounded-2xl bg-white border border-slate-200 shadow-sm hover:shadow-md transition-all duration-300 overflow-hidden">
-<div class="p-space-lg flex flex-col gap-space-md">
-<div class="flex items-center justify-between">
-<span class="px-2.5 py-1 rounded bg-indigo-50 border border-indigo-100 font-badge-tech text-badge-tech text-indigo-700 uppercase font-semibold">GOV &amp; MSME AGENT</span>
-<a class="text-slate-400 hover:text-indigo-600 transition-colors" href="https://github.com/Pushkarpatade" rel="noreferrer" target="_blank">
-<span class="material-symbols-outlined text-lg">open_in_new</span>
-</a>
-</div>
-<div>
-<h3 class="font-title-sm text-title-sm font-bold text-slate-900 group-hover:text-indigo-600 transition-colors">BharatAgentic</h3>
-<p class="font-body-sm text-body-sm text-indigo-600 font-medium mt-0.5">MSME Autonomous Regulatory Navigator</p>
-</div>
-<p class="font-body-sm text-body-sm text-slate-600 leading-relaxed">
-            Multi-tier agentic ecosystem engineered to assist Indian small enterprises in navigating government grants, GST tax compliance, regional subsidy eligibility, and predictive inventory stocks.
-          </p>
-<div class="flex flex-wrap gap-1.5 pt-space-xs">
-<span class="px-2 py-0.5 rounded bg-slate-100 border border-slate-200/70 font-badge-tech text-badge-tech text-slate-700">Agentic AI</span>
-<span class="px-2 py-0.5 rounded bg-slate-100 border border-slate-200/70 font-badge-tech text-badge-tech text-slate-700">Groq LPU</span>
-<span class="px-2 py-0.5 rounded bg-slate-100 border border-slate-200/70 font-badge-tech text-badge-tech text-slate-700">Python</span>
-<span class="px-2 py-0.5 rounded bg-slate-100 border border-slate-200/70 font-badge-tech text-badge-tech text-slate-700">MongoDB</span>
-</div>
-</div>
-<div class="px-space-lg py-3 bg-slate-50 border-t border-slate-200/80 flex items-center justify-between">
-<span class="font-label-mono-sm text-label-mono-sm text-slate-500 font-medium">ULTRA-FAST INFERENCE</span>
-<span class="font-code-inline text-code-inline text-indigo-700 font-semibold">GROQ ACCELERATED</span>
-</div>
-</div>
-<!-- Project 3: Smart India Hackathon -->
-<div class="group flex flex-col justify-between rounded-2xl bg-white border border-slate-200 shadow-sm hover:shadow-md transition-all duration-300 overflow-hidden">
-<div class="p-space-lg flex flex-col gap-space-md">
-<div class="flex items-center justify-between">
-<span class="px-2.5 py-1 rounded bg-amber-50 border border-amber-200 font-badge-tech text-badge-tech text-amber-700 uppercase font-semibold">SIH 2025 FINALIST</span>
-<div class="flex items-center gap-2">
-  <a class="px-2.5 py-1 rounded bg-amber-100 border border-amber-200 font-badge-tech text-badge-tech text-amber-800 hover:bg-amber-600 hover:text-white transition-all flex items-center gap-1 font-bold shadow-sm" href="https://vision-auto-billing.onrender.com/" rel="noreferrer" target="_blank">
-    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-    <span>LIVE DEMO</span>
-  </a>
-  <a class="text-slate-500 hover:text-amber-700 transition-colors" href="https://github.com/Pushkarpatade/vision-auto-billing" rel="noreferrer" target="_blank" title="GitHub Repository">
-    <span class="material-symbols-outlined text-lg">code</span>
-  </a>
-</div>
-</div>
-<div>
-<h3 class="font-title-sm text-title-sm font-bold text-slate-900 group-hover:text-amber-600 transition-colors">VisionCheckout AI (SIH 2025)</h3>
-<p class="font-body-sm text-body-sm text-amber-700 font-medium mt-0.5">Automated Computer Vision Retail Billing Engine</p>
-</div>
-<p class="font-body-sm text-body-sm text-slate-600 leading-relaxed">
-            High-speed Deep Learning &amp; Computer Vision system tracking dense multi-product retail shelves and warehouse inventory with edge model inference and automated restock triggers.
-          </p>
-<div class="flex flex-wrap gap-1.5 pt-space-xs">
-<span class="px-2 py-0.5 rounded bg-slate-100 border border-slate-200/70 font-badge-tech text-badge-tech text-slate-700">PyTorch</span>
-<span class="px-2 py-0.5 rounded bg-slate-100 border border-slate-200/70 font-badge-tech text-badge-tech text-slate-700">OpenCV</span>
-<span class="px-2 py-0.5 rounded bg-slate-100 border border-slate-200/70 font-badge-tech text-badge-tech text-slate-700">Flask</span>
-<span class="px-2 py-0.5 rounded bg-slate-100 border border-slate-200/70 font-badge-tech text-badge-tech text-slate-700">Docker</span>
-</div>
-</div>
-<div class="px-space-lg py-3 bg-slate-50 border-t border-slate-200/80 flex items-center justify-between">
-<span class="font-label-mono-sm text-label-mono-sm text-slate-500 font-medium">EDGE INFERENCE</span>
-<span class="font-code-inline text-code-inline text-amber-700 font-semibold">98.4% ACCURACY</span>
-</div>
-</div>
-<!-- Project 4: AI-Driven Zero-Trust Identity Risk Engine -->
-<div class="group flex flex-col justify-between rounded-2xl bg-white border border-slate-200 shadow-sm hover:shadow-md transition-all duration-300 overflow-hidden">
-<div class="p-space-lg flex flex-col gap-space-md">
-<div class="flex items-center justify-between">
-<span class="px-2.5 py-1 rounded bg-emerald-50 border border-emerald-100 font-badge-tech text-badge-tech text-emerald-700 uppercase font-semibold">SECURITY ENGINE</span>
-<a class="text-slate-400 hover:text-indigo-600 transition-colors" href="https://github.com/Pushkarpatade" rel="noreferrer" target="_blank">
-<span class="material-symbols-outlined text-lg">open_in_new</span>
-</a>
-</div>
-<div>
-<h3 class="font-title-sm text-title-sm font-bold text-slate-900 group-hover:text-indigo-600 transition-colors">Zero-Trust Identity Risk Engine</h3>
-<p class="font-body-sm text-body-sm text-emerald-700 font-medium mt-0.5">Adaptive Access &amp; Anomaly Detection</p>
-</div>
-<p class="font-body-sm text-body-sm text-slate-600 leading-relaxed">
-            Real-time behavioral telemetry pipeline calculating continuous trust scores per active session, executing automated step-up MFA or immediate quarantine upon anomaly signals.
-          </p>
-<div class="flex flex-wrap gap-1.5 pt-space-xs">
-<span class="px-2 py-0.5 rounded bg-slate-100 border border-slate-200/70 font-badge-tech text-badge-tech text-slate-700">Zero Trust</span>
-<span class="px-2 py-0.5 rounded bg-slate-100 border border-slate-200/70 font-badge-tech text-badge-tech text-slate-700">SIEM</span>
-<span class="px-2 py-0.5 rounded bg-slate-100 border border-slate-200/70 font-badge-tech text-badge-tech text-slate-700">Python</span>
-<span class="px-2 py-0.5 rounded bg-slate-100 border border-slate-200/70 font-badge-tech text-badge-tech text-slate-700">Cryptography</span>
-</div>
-</div>
-<div class="px-space-lg py-3 bg-slate-50 border-t border-slate-200/80 flex items-center justify-between">
-<span class="font-label-mono-sm text-label-mono-sm text-slate-500 font-medium">BEHAVIOR TELEMETRY</span>
-<span class="font-code-inline text-code-inline text-emerald-700 font-semibold">ZERO TRUST</span>
-</div>
-</div>
-<!-- Project 5: AI SOC Assistant -->
-<div class="group flex flex-col justify-between rounded-2xl bg-white border border-slate-200 shadow-sm hover:shadow-md transition-all duration-300 overflow-hidden">
-<div class="p-space-lg flex flex-col gap-space-md">
-<div class="flex items-center justify-between">
-<span class="px-2.5 py-1 rounded bg-indigo-50 border border-indigo-100 font-badge-tech text-badge-tech text-indigo-700 uppercase font-semibold">CYBER DEFENCE AGENT</span>
-<a class="text-slate-400 hover:text-indigo-600 transition-colors" href="https://github.com/Pushkarpatade" rel="noreferrer" target="_blank">
-<span class="material-symbols-outlined text-lg">open_in_new</span>
-</a>
-</div>
-<div>
-<h3 class="font-title-sm text-title-sm font-bold text-slate-900 group-hover:text-indigo-600 transition-colors">Autonomous SOC Analyst</h3>
-<p class="font-body-sm text-body-sm text-indigo-600 font-medium mt-0.5">Automated Incident Response &amp; Triage</p>
-</div>
-<p class="font-body-sm text-body-sm text-slate-600 leading-relaxed">
-            Ingests heterogeneous SIEM alerts, maps attacker TTPs to the MITRE ATT&amp;CK Matrix, and outputs contextualized triage summaries with guided containment playbooks.
-          </p>
-<div class="flex flex-wrap gap-1.5 pt-space-xs">
-<span class="px-2 py-0.5 rounded bg-slate-100 border border-slate-200/70 font-badge-tech text-badge-tech text-slate-700">SOC Automation</span>
-<span class="px-2 py-0.5 rounded bg-slate-100 border border-slate-200/70 font-badge-tech text-badge-tech text-slate-700">LangChain</span>
-<span class="px-2 py-0.5 rounded bg-slate-100 border border-slate-200/70 font-badge-tech text-badge-tech text-slate-700">FastAPI</span>
-<span class="px-2 py-0.5 rounded bg-slate-100 border border-slate-200/70 font-badge-tech text-badge-tech text-slate-700">MITRE ATT&amp;CK</span>
-</div>
-</div>
-<div class="px-space-lg py-3 bg-slate-50 border-t border-slate-200/80 flex items-center justify-between">
-<span class="font-label-mono-sm text-label-mono-sm text-slate-500 font-medium">TRIAGE LATENCY</span>
-<span class="font-code-inline text-code-inline text-indigo-700 font-semibold">&lt; 350ms RESPONSE</span>
-</div>
-</div>
-<!-- Project 6: Full Stack MERN Platforms -->
-<div class="group flex flex-col justify-between rounded-2xl bg-white border border-slate-200 shadow-sm hover:shadow-md transition-all duration-300 overflow-hidden">
-<div class="p-space-lg flex flex-col gap-space-md">
-<div class="flex items-center justify-between">
-<span class="px-2.5 py-1 rounded bg-sky-50 border border-sky-100 font-badge-tech text-badge-tech text-sky-700 uppercase font-semibold">ENTERPRISE WEB</span>
-<a class="text-slate-400 hover:text-indigo-600 transition-colors" href="https://github.com/Pushkarpatade" rel="noreferrer" target="_blank">
-<span class="material-symbols-outlined text-lg">open_in_new</span>
-</a>
-</div>
-<div>
-<h3 class="font-title-sm text-title-sm font-bold text-slate-900 group-hover:text-indigo-600 transition-colors">Enterprise MERN Suite</h3>
-<p class="font-body-sm text-body-sm text-sky-700 font-medium mt-0.5">Scalable Web Architecture &amp; State Sync</p>
-</div>
-<p class="font-body-sm text-body-sm text-slate-600 leading-relaxed">
-            Multi-tenant web applications featuring fine-grained role-based authorization (RBAC), robust cryptographic token hashing, real-time metrics, and optimized database indices.
-          </p>
-<div class="flex flex-wrap gap-1.5 pt-space-xs">
-<span class="px-2 py-0.5 rounded bg-slate-100 border border-slate-200/70 font-badge-tech text-badge-tech text-slate-700">React.js</span>
-<span class="px-2 py-0.5 rounded bg-slate-100 border border-slate-200/70 font-badge-tech text-badge-tech text-slate-700">Node.js</span>
-<span class="px-2 py-0.5 rounded bg-slate-100 border border-slate-200/70 font-badge-tech text-badge-tech text-slate-700">Express</span>
-<span class="px-2 py-0.5 rounded bg-slate-100 border border-slate-200/70 font-badge-tech text-badge-tech text-slate-700">MongoDB</span>
-</div>
-</div>
-<div class="px-space-lg py-3 bg-slate-50 border-t border-slate-200/80 flex items-center justify-between">
-<span class="font-label-mono-sm text-label-mono-sm text-slate-500 font-medium">DATABASE OPS</span>
-<span class="font-code-inline text-code-inline text-sky-700 font-semibold">PRODUCTION-READY</span>
-</div>
-</div>
-</div>
-<!-- Deep Dive Architectural Module: TravelPilot Execution Flow -->
-<div class="mt-space-xl p-space-lg rounded-3xl bg-white border border-slate-200 shadow-sm">
-<div class="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-space-md mb-space-lg">
-<div>
-<div class="flex items-center gap-space-xs">
-<span class="font-badge-tech text-badge-tech text-indigo-700 font-semibold uppercase px-2.5 py-0.5 rounded bg-indigo-50 border border-indigo-100">DEEP DIVE ARCHITECTURE</span>
-<span class="font-label-mono-sm text-label-mono-sm text-slate-500 font-medium">// TRAVELPILOT AGENT SYSTEM</span>
-</div>
-<h3 class="font-headline-md text-headline-md font-bold text-slate-900 mt-1">Autonomous State Graph Topology</h3>
-</div>
-<div class="flex items-center gap-space-sm">
-<a class="px-space-md py-2 rounded-lg bg-slate-100 text-slate-800 font-body-sm text-body-sm hover:bg-slate-200 transition-colors flex items-center gap-space-xs border border-slate-200/80 font-medium" href="https://github.com/Pushkarpatade" rel="noreferrer" target="_blank">
-<span class="material-symbols-outlined text-sm">terminal</span>
-<span>View Architecture Spec</span>
-</a>
-</div>
-</div>
-<!-- Execution Node Visual Grid -->
-<div class="grid grid-cols-1 md:grid-cols-4 gap-space-md">
-<!-- Node 1 -->
-<div class="p-space-md rounded-xl bg-slate-50 border border-slate-200/70 flex flex-col gap-space-xs">
-<span class="font-label-mono-sm text-label-mono-sm text-indigo-600 font-semibold">01 // INGESTION</span>
-<p class="font-title-sm text-title-sm font-semibold text-slate-900">Telemetry Ingestion</p>
-<p class="font-body-sm text-body-sm text-slate-600">Live radar meteorological streams, flight delay alerts, and passenger preference vectors.</p>
-</div>
-<!-- Node 2 -->
-<div class="p-space-md rounded-xl bg-slate-50 border border-slate-200/70 flex flex-col gap-space-xs">
-<span class="font-label-mono-sm text-label-mono-sm text-sky-600 font-semibold">02 // SUPERVISOR</span>
-<p class="font-title-sm text-title-sm font-semibold text-slate-900">LangGraph Supervisor</p>
-<p class="font-body-sm text-body-sm text-slate-600">Determines disruption severity, initiates sub-agent forks, and supervises loop execution.</p>
-</div>
-<!-- Node 3 -->
-<div class="p-space-md rounded-xl bg-slate-50 border border-slate-200/70 flex flex-col gap-space-xs">
-<span class="font-label-mono-sm text-label-mono-sm text-cyan-600 font-semibold">03 // TOOL NODES</span>
-<p class="font-title-sm text-title-sm font-semibold text-slate-900">Dynamic Re-routing</p>
-<p class="font-body-sm text-body-sm text-slate-600">Queries airline APIs, optimizes hotel availability windows, and reconstructs itinerary.</p>
-</div>
-<!-- Node 4 -->
-<div class="p-space-md rounded-xl bg-slate-50 border border-slate-200/70 flex flex-col gap-space-xs">
-<span class="font-label-mono-sm text-label-mono-sm text-emerald-600 font-semibold">04 // SYNTHESIS</span>
-<p class="font-title-sm text-title-sm font-semibold text-slate-900">Autonomous Output</p>
-<p class="font-body-sm text-body-sm text-slate-600">Pushes proactive notifications, executes bookings, and provides instant traveler telemetry.</p>
-</div>
-</div>
-</div>
-</section>
-<!-- ========================================== -->
-<!-- 05 // PROFESSIONAL CAREER & EXPERIENCE     -->
-<!-- ========================================== -->
-<section class="w-full py-20 px-margin-mobile lg:px-margin max-w-7xl mx-auto" id="experience">
-<div class="flex flex-col gap-space-sm mb-space-xl">
-<span class="font-label-mono-sm text-label-mono-sm text-indigo-600 tracking-widest uppercase font-semibold">05 // CAREER</span>
-<h2 class="font-headline-lg text-headline-lg font-bold text-slate-900 tracking-tight">Industry Experience</h2>
-<p class="font-body-lg text-body-lg text-slate-600 max-w-2xl">
-        Practical industry engineering building high-throughput machine learning pipelines and production full-stack web portals.
-      </p>
-</div>
-<div class="grid grid-cols-1 md:grid-cols-2 gap-space-lg">
-<!-- Experience 1: Alpha Innovation -->
-<div class="p-space-xl rounded-3xl bg-white border border-slate-200 shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
-<div>
-<div class="flex items-center justify-between mb-space-sm">
-<span class="px-2.5 py-1 rounded bg-sky-50 border border-sky-100 font-badge-tech text-badge-tech text-sky-700 font-semibold">ML RESEARCH</span>
-<span class="font-label-mono-sm text-label-mono-sm text-slate-500">JUL 2025 – SEP 2025</span>
-</div>
-<h3 class="font-headline-md text-headline-md font-bold text-slate-900">Machine Learning Intern</h3>
-<p class="font-title-sm text-title-sm text-indigo-600 font-medium mb-space-md">Alpha Innovation</p>
-<ul class="space-y-3 font-body-sm text-body-sm text-slate-600">
-<li class="flex items-start gap-space-xs">
-<span class="material-symbols-outlined text-sky-600 text-sm shrink-0 mt-1">check_circle</span>
-<span>Engineered and benchmarked applied ML inference pipelines, reducing prediction latency by 32% across target validation sets.</span>
-</li>
-<li class="flex items-start gap-space-xs">
-<span class="material-symbols-outlined text-sky-600 text-sm shrink-0 mt-1">check_circle</span>
-<span>Fine-tuned transformer models for domain-specific text classification and anomaly detection tasks.</span>
-</li>
-<li class="flex items-start gap-space-xs">
-<span class="material-symbols-outlined text-sky-600 text-sm shrink-0 mt-1">check_circle</span>
-<span>Collaborated with senior research scientists to integrate model endpoints into high-availability cloud microservices.</span>
-</li>
-</ul>
-</div>
-<div class="mt-space-xl pt-space-md border-t border-slate-100 flex flex-wrap gap-2">
-<span class="px-2.5 py-1 rounded-md bg-slate-100 border border-slate-200/70 font-badge-tech text-badge-tech text-slate-700">Python</span>
-<span class="px-2.5 py-1 rounded-md bg-slate-100 border border-slate-200/70 font-badge-tech text-badge-tech text-slate-700">PyTorch</span>
-<span class="px-2.5 py-1 rounded-md bg-slate-100 border border-slate-200/70 font-badge-tech text-badge-tech text-slate-700">Model Benchmarking</span>
-</div>
-</div>
-<!-- Experience 2: Vidyashala (upGrad) -->
-<div class="p-space-xl rounded-3xl bg-white border border-slate-200 shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
-<div>
-<div class="flex items-center justify-between mb-space-sm">
-<span class="px-2.5 py-1 rounded bg-indigo-50 border border-indigo-100 font-badge-tech text-badge-tech text-indigo-700 font-semibold">ENTERPRISE MERN</span>
-<span class="font-label-mono-sm text-label-mono-sm text-slate-500">JAN 2025 – JUL 2025</span>
-</div>
-<h3 class="font-headline-md text-headline-md font-bold text-slate-900">MERN Stack Intern</h3>
-<p class="font-title-sm text-title-sm text-indigo-600 font-medium mb-space-md">Vidyashala (upGrad)</p>
-<ul class="space-y-3 font-body-sm text-body-sm text-slate-600">
-<li class="flex items-start gap-space-xs">
-<span class="material-symbols-outlined text-indigo-600 text-sm shrink-0 mt-1">check_circle</span>
-<span>Architected scalable responsive interfaces using React.js, serving thousands of concurrent active student learners.</span>
-</li>
-<li class="flex items-start gap-space-xs">
-<span class="material-symbols-outlined text-indigo-600 text-sm shrink-0 mt-1">check_circle</span>
-<span>Designed resilient Express.js REST APIs with robust token verification, rate-limiting, and error-handling middlewares.</span>
-</li>
-<li class="flex items-start gap-space-xs">
-<span class="material-symbols-outlined text-indigo-600 text-sm shrink-0 mt-1">check_circle</span>
-<span>Optimized MongoDB query aggregations and index caching, yielding substantial reduction in server response times.</span>
-</li>
-</ul>
-</div>
-<div class="mt-space-xl pt-space-md border-t border-slate-100 flex flex-wrap gap-2">
-<span class="px-2.5 py-1 rounded-md bg-slate-100 border border-slate-200/70 font-badge-tech text-badge-tech text-slate-700">React.js</span>
-<span class="px-2.5 py-1 rounded-md bg-slate-100 border border-slate-200/70 font-badge-tech text-badge-tech text-slate-700">Node.js</span>
-<span class="px-2.5 py-1 rounded-md bg-slate-100 border border-slate-200/70 font-badge-tech text-badge-tech text-slate-700">MongoDB</span>
-</div>
-</div>
-</div>
-</section>
-<!-- ========================================== -->
-<!-- 06 // RESEARCH & TECHNICAL PAPERS          -->
-<!-- ========================================== -->
-<section class="w-full py-20 px-margin-mobile lg:px-margin max-w-7xl mx-auto" id="research">
-<div class="flex flex-col gap-space-sm mb-space-xl">
-<span class="font-label-mono-sm text-label-mono-sm text-indigo-600 tracking-widest uppercase font-semibold">06 // RESEARCH</span>
-<h2 class="font-headline-lg text-headline-lg font-bold text-slate-900 tracking-tight">Academic Contributions</h2>
-<p class="font-body-lg text-body-lg text-slate-600 max-w-2xl">
-        Formal research publications advancing proactive cyber threat detection through adaptive behavioral intelligence.
-      </p>
-</div>
-<!-- Featured Paper Showcase -->
-<div class="p-space-xl rounded-3xl bg-white border border-slate-200 shadow-sm relative overflow-hidden">
-<div class="absolute -right-20 -bottom-20 w-80 h-80 rounded-full bg-indigo-100/50 blur-[100px] pointer-events-none"></div>
-<div class="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-space-lg">
-<div class="flex flex-col gap-space-sm max-w-4xl">
-<div class="flex flex-wrap items-center gap-space-xs">
-<span class="px-2.5 py-1 rounded bg-indigo-50 border border-indigo-100 font-badge-tech text-badge-tech text-indigo-700 font-semibold">PEER-REVIEWED ARCHITECTURE</span>
-<span class="px-2.5 py-1 rounded bg-slate-100 border border-slate-200 font-badge-tech text-badge-tech text-slate-700">LEAD AUTHOR: PUSHKAR PATADE</span>
-<span class="font-label-mono-sm text-label-mono-sm text-slate-500 font-medium">PUBLICATION SPEC: CP-2025</span>
-</div>
-<h3 class="font-headline-md text-headline-md font-bold text-slate-900 mt-1">
-            AI-Driven Zero-Trust Identity Risk &amp; Adaptive Access Engine
-          </h3>
-<p class="font-body-md text-body-md text-slate-600 leading-relaxed">
-            Presents a mathematical and infrastructural paradigm for continuous contextual authorization in enterprise networks. Replaces static perimeter defenses with dynamic, low-latency trust vectoring, evaluating live user telemetry against adversarial baseline distributions to automatically terminate compromised credentials.
-          </p>
-<div class="grid grid-cols-1 sm:grid-cols-3 gap-space-md pt-space-xs">
-<div class="p-space-sm rounded-xl bg-slate-50 border border-slate-200/80">
-<span class="font-label-mono-sm text-label-mono-sm text-indigo-600 font-semibold">METRIC 01</span>
-<p class="font-body-sm text-body-sm text-slate-900 font-medium">Continuous Telemetry Evaluation</p>
-</div>
-<div class="p-space-sm rounded-xl bg-slate-50 border border-slate-200/80">
-<span class="font-label-mono-sm text-label-mono-sm text-sky-600 font-semibold">METRIC 02</span>
-<p class="font-body-sm text-body-sm text-slate-900 font-medium">Sub-Second Anomaly Isolation</p>
-</div>
-<div class="p-space-sm rounded-xl bg-slate-50 border border-slate-200/80">
-<span class="font-label-mono-sm text-label-mono-sm text-emerald-600 font-semibold">METRIC 03</span>
-<p class="font-body-sm text-body-sm text-slate-900 font-medium">Adversarial Resistance Mapping</p>
-</div>
-</div>
-</div>
-<div class="shrink-0 flex flex-col gap-space-sm w-full lg:w-auto">
-<div class="flex flex-col gap-2">
-  <a class="px-space-lg py-3 rounded-xl bg-slate-900 text-white font-body-sm text-body-sm font-semibold hover:bg-slate-800 transition-all flex items-center justify-center gap-space-xs shadow-sm" href="assets/certificates/Pushkar_Patade_Research_Paper_Certificate.pdf" target="_blank">
-    <span class="material-symbols-outlined text-sky-400 text-base">verified</span>
-    <span>Download Certificate (PDF)</span>
-  </a>
-  <button onclick="openModal('assets/certificates/ijcrt_research_certificate.jpg', 'IJCRT Research Publication Certificate - Pushkar Patade')" class="px-space-lg py-2.5 rounded-xl bg-sky-50 border border-sky-200 text-sky-800 font-body-sm text-body-sm font-semibold hover:bg-sky-100 transition-all flex items-center justify-center gap-space-xs">
-    <span class="material-symbols-outlined text-sky-600 text-base">zoom_in</span>
-    <span>Preview Certificate</span>
-  </button>
-</div>
-<span class="font-label-mono-sm text-label-mono-sm text-center text-slate-500 font-medium">IJCRT Paper ID: IJCRT26A4110 • Reg ID: 306828 • Impact Factor: 7.97</span>
-</div>
-</div>
-</div>
-</section>
-<!-- ========================================== -->
-<!-- 07 // CERTIFICATIONS & HONORS              -->
-<!-- ========================================== -->
-<section id="honors" class="w-full py-20 px-margin-mobile lg:px-margin max-w-7xl mx-auto">
-<!-- Smart India Hackathon 2025 Live Photo Gallery -->
-<div class="p-space-lg sm:p-space-xl rounded-3xl bg-white border border-slate-200 shadow-sm mb-space-xl">
-  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm mb-space-lg">
-    <div>
-      <div class="flex items-center gap-2">
-        <span class="font-label-mono-sm text-label-mono-sm text-amber-700 uppercase font-bold px-2 py-0.5 rounded bg-amber-50 border border-amber-200">NATIONAL FINALIST // SIH25135</span>
-        <span class="font-label-mono-sm text-label-mono-sm text-slate-500">TEAM THUNDER FORGE (MITADTSW508)</span>
-      </div>
-      <h3 class="font-headline-md text-headline-md font-bold text-slate-900 mt-1.5">Smart India Hackathon 2025 Gallery</h3>
-      <p class="font-body-sm text-body-sm text-slate-600 mt-1">Snapshots from the national competition floor building VisionCheckout AI automated retail billing.</p>
-    </div>
-    <a href="assets/hackathon/SIH_2025_Vision_Auto_Billing_ThunderForge.pdf" target="_blank" class="px-space-md py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 hover:bg-amber-100 font-body-sm text-body-sm font-semibold transition-all flex items-center gap-1.5 shrink-0 shadow-sm">
-      <span class="material-symbols-outlined text-base text-amber-600">picture_as_pdf</span>
-      <span>Download SIH Proposal (PDF)</span>
-    </a>
-  </div>
-  
-  <div class="grid grid-cols-2 sm:grid-cols-4 gap-space-md">
-    <div class="group relative rounded-2xl overflow-hidden aspect-[4/3] bg-slate-100 border border-slate-200 cursor-pointer shadow-sm hover:shadow-md hover:border-amber-300 transition-all" onclick="openModal('assets/hackathon/hackathon_glimpse_1.jpg', 'SIH 2025 - Team Thunder Forge Presentation on Stage')">
-      <img src="assets/hackathon/hackathon_glimpse_1.jpg" alt="SIH Presentation" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"/>
-      <div class="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent flex items-end p-2.5">
-        <span class="font-badge-tech text-badge-tech text-amber-300 font-bold">STAGE PRESENTATION</span>
-      </div>
-    </div>
-    <div class="group relative rounded-2xl overflow-hidden aspect-[4/3] bg-slate-100 border border-slate-200 cursor-pointer shadow-sm hover:shadow-md hover:border-amber-300 transition-all" onclick="openModal('assets/hackathon/hackathon_glimpse_2.jpg', 'SIH 2025 - Live Rig & Hardware Setup')">
-      <img src="assets/hackathon/hackathon_glimpse_2.jpg" alt="SIH Rig Setup" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"/>
-      <div class="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent flex items-end p-2.5">
-        <span class="font-badge-tech text-badge-tech text-amber-300 font-bold">CAMERA & RIG SETUP</span>
-      </div>
-    </div>
-    <div class="group relative rounded-2xl overflow-hidden aspect-[4/3] bg-slate-100 border border-slate-200 cursor-pointer shadow-sm hover:shadow-md hover:border-amber-300 transition-all" onclick="openModal('assets/hackathon/hackathon_glimpse_3.jpg', 'SIH 2025 - Team Thunder Forge Collaboration')">
-      <img src="assets/hackathon/hackathon_glimpse_3.jpg" alt="Team Thunder Forge" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"/>
-      <div class="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent flex items-end p-2.5">
-        <span class="font-badge-tech text-badge-tech text-amber-300 font-bold">TEAM COLLABORATION</span>
-      </div>
-    </div>
-    <div class="group relative rounded-2xl overflow-hidden aspect-[4/3] bg-slate-100 border border-slate-200 cursor-pointer shadow-sm hover:shadow-md hover:border-amber-300 transition-all" onclick="openModal('assets/hackathon/hackathon_glimpse_4.jpg', 'SIH 2025 - Final Evaluation with Jury')">
-      <img src="assets/hackathon/hackathon_glimpse_4.jpg" alt="SIH Final Evaluation" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"/>
-      <div class="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent flex items-end p-2.5">
-        <span class="font-badge-tech text-badge-tech text-amber-300 font-bold">JURY EVALUATION</span>
-      </div>
-    </div>
-  </div>
-</div>
-
-<div class="flex flex-col gap-space-sm mb-space-xl">
-<span class="font-label-mono-sm text-label-mono-sm text-indigo-600 tracking-widest uppercase font-semibold">07 // HONORS</span>
-<h2 class="font-headline-lg text-headline-lg font-bold text-slate-900 tracking-tight">Certifications &amp; Milestones</h2>
-<p class="font-body-lg text-body-lg text-slate-600 max-w-2xl">
-        Accredited industry validations and competitive cybersecurity hackathon recognitions.
-      </p>
-</div>
-<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-space-md">
-<!-- Honor 1 -->
-<div class="p-space-lg rounded-2xl bg-white border border-slate-200 shadow-sm hover:shadow-md transition-all flex items-start gap-space-md">
-<div class="w-12 h-12 rounded-xl bg-sky-50 border border-sky-100 flex items-center justify-center text-sky-600 shrink-0">
-<span class="material-symbols-outlined">verified</span>
-</div>
-<div class="flex flex-col">
-<span class="font-badge-tech text-badge-tech text-sky-700 font-semibold">GOOGLE ACCREDITED</span>
-<h3 class="font-title-sm text-title-sm font-semibold text-slate-900 mt-0.5">Google Cybersecurity Professional</h3>
-<p class="font-body-sm text-body-sm text-slate-600 mt-1">Comprehensive validation of SIEM tools, IDS/IPS, Python scripting, and incident response playbooks.</p>
-<span class="font-label-mono-sm text-label-mono-sm text-slate-500 mt-space-sm">Credential ID: GOOG-SEC-2026</span>
-</div>
-</div>
-<!-- Honor 2 -->
-<div class="p-space-lg rounded-2xl bg-white border border-slate-200 shadow-sm hover:shadow-md transition-all flex items-start gap-space-md">
-<div class="w-12 h-12 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 shrink-0">
-<span class="material-symbols-outlined">terminal</span>
-</div>
-<div class="flex flex-col">
-<span class="font-badge-tech text-badge-tech text-indigo-700 font-semibold">SPECIALIZATION</span>
-<h3 class="font-title-sm text-title-sm font-semibold text-slate-900 mt-0.5">Python for Cybersecurity</h3>
-<p class="font-body-sm text-body-sm text-slate-600 mt-1">Network packet manipulation, port scanning automation, and forensic parsing algorithms.</p>
-<span class="font-label-mono-sm text-label-mono-sm text-slate-500 mt-space-sm">Completed February 2025</span>
-</div>
-</div>
-<!-- Honor 3 -->
-<div class="p-space-lg rounded-2xl bg-white border border-slate-200 shadow-sm hover:shadow-md transition-all flex items-start gap-space-md">
-<div class="w-12 h-12 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600 shrink-0">
-<span class="material-symbols-outlined">emoji_events</span>
-</div>
-<div class="flex flex-col">
-<span class="font-badge-tech text-badge-tech text-amber-700 font-semibold">GOVT OF INDIA HACKATHON</span>
-<h3 class="font-title-sm text-title-sm font-semibold text-slate-900 mt-0.5">Smart India Hackathon (SIH)</h3>
-<p class="font-body-sm text-body-sm text-slate-600 mt-1">National Finalist &amp; Innovator for computer vision automated warehouse retail inventory systems.</p>
-<span class="font-label-mono-sm text-label-mono-sm text-slate-500 mt-space-sm">National Stage Recognition</span>
-</div>
-</div>
-<!-- Honor 4 -->
-<div class="p-space-lg rounded-2xl bg-white border border-slate-200 shadow-sm hover:shadow-md transition-all flex items-start gap-space-md">
-<div class="w-12 h-12 rounded-xl bg-violet-50 border border-violet-100 flex items-center justify-center text-violet-600 shrink-0">
-<span class="material-symbols-outlined">military_tech</span>
-</div>
-<div class="flex flex-col">
-<span class="font-badge-tech text-badge-tech text-violet-700 font-semibold">CYBER COMPETITION</span>
-<h3 class="font-title-sm text-title-sm font-semibold text-slate-900 mt-0.5">Cipherthon 26 – MIT WPU</h3>
-<p class="font-body-sm text-body-sm text-slate-600 mt-1">Top ranker solving complex reverse engineering, binary exploitation, and steganography challenges.</p>
-<span class="font-label-mono-sm text-label-mono-sm text-slate-500 mt-space-sm">Top Finisher 2026</span>
-</div>
-</div>
-<!-- Honor 5 -->
-<div class="p-space-lg rounded-2xl bg-white border border-slate-200 shadow-sm hover:shadow-md transition-all flex items-start gap-space-md">
-<div class="w-12 h-12 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 shrink-0">
-<span class="material-symbols-outlined">flag</span>
-</div>
-<div class="flex flex-col">
-<span class="font-badge-tech text-badge-tech text-emerald-700 font-semibold">DEFENSIVE CTF</span>
-<h3 class="font-title-sm text-title-sm font-semibold text-slate-900 mt-0.5">Breaking Enigma &amp; OPFAND 1.0</h3>
-<p class="font-body-sm text-body-sm text-slate-600 mt-1">CTF Victor across digital forensics, cryptographic decipherment, and privilege escalation tracks.</p>
-<span class="font-label-mono-sm text-label-mono-sm text-slate-500 mt-space-sm">1st Place / Challenge Laureate</span>
-</div>
-</div>
-<!-- Honor 6: Telemetry Summary -->
-<div class="p-space-lg rounded-2xl bg-slate-100/90 border border-slate-200 flex flex-col justify-between">
-<div class="flex flex-col">
-<span class="font-label-mono-sm text-label-mono-sm text-indigo-700 font-semibold">SYSTEM HONORS SUMMARY</span>
-<p class="font-title-sm text-title-sm font-semibold text-slate-900 mt-1">5+ Major Laurels &amp; Badges</p>
-<p class="font-body-sm text-body-sm text-slate-600 mt-1">Continuous competitive development with deep security community participation.</p>
-</div>
-<div class="flex items-center gap-space-xs mt-space-md text-indigo-600 font-label-mono-sm text-label-mono-sm font-semibold">
-<span>ACTIVE COMPETITOR</span>
-<span class="material-symbols-outlined text-sm">trending_up</span>
-</div>
-</div>
-</div>
-</section>
-<!-- ========================================== -->
-<!-- 08 // PUSHKAR AI (INTERACTIVE SHOWCASE)    -->
-<!-- ========================================== -->
-<section class="w-full py-20 px-margin-mobile lg:px-margin max-w-7xl mx-auto">
-<div class="p-space-xl rounded-3xl bg-white border border-slate-200 shadow-md">
-<div class="grid grid-cols-1 lg:grid-cols-12 gap-space-xl items-start">
-<!-- Left Column: Context & Prompt Suggestions -->
-<div class="lg:col-span-5 flex flex-col gap-space-md">
-<div class="inline-flex items-center gap-space-xs px-2.5 py-1 rounded-md bg-sky-50 border border-sky-100">
-<span class="h-2 w-2 rounded-full bg-sky-600 animate-pulse"></span>
-<span class="font-badge-tech text-badge-tech text-sky-700 font-semibold">INTERACTIVE AUTONOMOUS AGENT</span>
-</div>
-<h2 class="font-headline-lg text-headline-lg font-bold text-slate-900">Meet PUSHKAR AI <span class="text-sky-600">(v2.4)</span></h2>
-<p class="font-body-md text-body-md text-slate-600 leading-relaxed">
-            An interactive conversational agent trained directly on my engineering portfolio, project topologies, code standards, and academic milestones. Click any prompt below to query the runtime.
-          </p>
-<!-- Prompt Pills -->
-<div class="flex flex-col gap-2 pt-space-xs">
-<button class="text-left px-space-md py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200/80 transition-colors font-body-sm text-body-sm text-slate-800 flex items-center justify-between group" onclick="handlePromptClick('What is Pushkar\'s current CGPA and college?')" type="button">
-<span>What is Pushkar's current CGPA &amp; college?</span>
-<span class="material-symbols-outlined text-indigo-600 text-sm group-hover:translate-x-1 transition-transform">send</span>
-</button>
-<button class="text-left px-space-md py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200/80 transition-colors font-body-sm text-body-sm text-slate-800 flex items-center justify-between group" onclick="handlePromptClick('Explain his flagship TravelPilot project.')" type="button">
-<span>Explain his flagship TravelPilot project</span>
-<span class="material-symbols-outlined text-indigo-600 text-sm group-hover:translate-x-1 transition-transform">send</span>
-</button>
-<button class="text-left px-space-md py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200/80 transition-colors font-body-sm text-body-sm text-slate-800 flex items-center justify-between group" onclick="handlePromptClick('What are his strongest technical skills?')" type="button">
-<span>What are his strongest technical skills?</span>
-<span class="material-symbols-outlined text-indigo-600 text-sm group-hover:translate-x-1 transition-transform">send</span>
-</button>
-<button class="text-left px-space-md py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200/80 transition-colors font-body-sm text-body-sm text-slate-800 flex items-center justify-between group" onclick="handlePromptClick('What industry internships has he completed?')" type="button">
-<span>What industry internships has he completed?</span>
-<span class="material-symbols-outlined text-indigo-600 text-sm group-hover:translate-x-1 transition-transform">send</span>
-</button>
-</div>
-</div>
-<!-- Right Column: Simulated Terminal Chat Console -->
-<div class="lg:col-span-7 rounded-2xl bg-white border border-slate-200 overflow-hidden shadow-lg flex flex-col h-[460px]">
-<!-- Window Header Bar -->
-<div class="px-space-md py-3 bg-slate-100 border-b border-slate-200 flex items-center justify-between">
-<div class="flex items-center gap-space-sm">
-<div class="flex items-center gap-1.5">
-<span class="w-3 h-3 rounded-full bg-rose-400"></span>
-<span class="w-3 h-3 rounded-full bg-amber-400"></span>
-<span class="w-3 h-3 rounded-full bg-emerald-400"></span>
-</div>
-<span class="font-code-inline text-code-inline text-slate-700 font-semibold ml-2">pushkar-agent-core::telemetry</span>
-</div>
-<div class="flex items-center gap-space-xs">
-<span class="font-label-mono-sm text-label-mono-sm text-emerald-700 font-semibold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">AGENT ACTIVE</span>
-</div>
-</div>
-<!-- Chat Stream Messages -->
-<div class="flex-1 p-space-md overflow-y-auto space-y-4 font-body-sm text-body-sm bg-slate-50/50" id="chat-messages">
-<!-- Agent Welcome -->
-<div class="flex items-start gap-space-sm">
-<div class="w-7 h-7 rounded-lg bg-sky-100 text-sky-700 border border-sky-200 flex items-center justify-center shrink-0">
-<span class="material-symbols-outlined text-sm">smart_toy</span>
-</div>
-<div class="p-3 rounded-xl bg-white border border-slate-200 text-slate-800 max-w-lg leading-relaxed shadow-sm">
-                Welcome! I am <strong class="text-sky-700">PUSHKAR AI</strong>. Ask me anything regarding Pushkar's cybersecurity implementations, Agentic AI architectures, or career qualifications.
-              </div>
-</div>
-<!-- Simulated User Question -->
-<div class="flex items-start justify-end gap-space-sm">
-<div class="p-3 rounded-xl bg-slate-900 text-white max-w-md leading-relaxed font-medium shadow-sm">
-                Can you summarize Pushkar's strongest skills and the TravelPilot architecture?
-              </div>
-</div>
-<!-- Agent Response -->
-<div class="flex items-start gap-space-sm">
-<div class="w-7 h-7 rounded-lg bg-sky-100 text-sky-700 border border-sky-200 flex items-center justify-center shrink-0">
-<span class="material-symbols-outlined text-sm">smart_toy</span>
-</div>
-<div class="p-3.5 rounded-xl bg-white border border-slate-200 text-slate-800 max-w-lg space-y-2 leading-relaxed shadow-sm">
-<p>
-                  Pushkar is specialized in <strong class="text-indigo-600">Defensive Cybersecurity</strong> (Zero Trust, SIEM, MITRE ATT&amp;CK) paired with <strong class="text-sky-600">Production Agentic AI</strong> (LangGraph state machines, Groq inference acceleration).
-                </p>
-<p class="text-slate-600 font-code-inline text-code-inline bg-slate-50 p-2 rounded border border-slate-200">
-                  His flagship project — <span class="text-slate-900 font-medium">TravelPilot</span> — orchestrates autonomous multi-agent graphs to resolve flight and meteorological disruptions in real-time without user latency.
-                </p>
-</div>
-</div>
-</div>
-<!-- Interactive Input Form -->
-<div class="p-space-md bg-white border-t border-slate-200 flex items-center gap-space-sm">
-<input class="flex-1 bg-slate-50 border border-slate-200 px-space-md py-2.5 rounded-xl text-slate-900 font-body-sm text-body-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" id="chat-input" placeholder="Ask PUSHKAR AI anything..." type="text"/>
-<button class="px-space-md py-2.5 rounded-xl bg-slate-900 text-white font-semibold hover:bg-slate-800 transition-colors flex items-center justify-center shadow-sm" onclick="sendCustomMessage()" type="button">
-<span class="material-symbols-outlined text-base">arrow_upward</span>
-</button>
-</div>
-</div>
-</div>
-</div>
-</section>
-<!-- ========================================== -->
-<!-- 09 // CONNECT & CONTACT INQUIRY            -->
-<!-- ========================================== -->
-<section class="w-full py-20 px-margin-mobile lg:px-margin max-w-7xl mx-auto mb-16" id="contact">
-<div class="flex flex-col gap-space-sm mb-space-xl">
-<span class="font-label-mono-sm text-label-mono-sm text-indigo-600 tracking-widest uppercase font-semibold">08 // CONNECT</span>
-<h2 class="font-headline-lg text-headline-lg font-bold text-slate-900 tracking-tight">Let's Build Something Resilient</h2>
-<p class="font-body-lg text-body-lg text-slate-600 max-w-2xl">
-        Actively evaluating high-impact software engineering roles, autonomous agent research opportunities, and cybersecurity infrastructure projects.
-      </p>
-</div>
-<div class="grid grid-cols-1 lg:grid-cols-12 gap-space-xl">
-<!-- Left Column: Direct Vector Information -->
-<div class="lg:col-span-5 flex flex-col justify-between gap-space-lg">
-<div class="flex flex-col gap-space-md">
-<!-- Status Banner -->
-<div class="p-space-lg rounded-2xl bg-white border border-slate-200 shadow-sm flex flex-col gap-space-xs">
-<div class="flex items-center gap-space-xs text-emerald-700 font-badge-tech text-badge-tech font-semibold">
-<span class="h-2 w-2 rounded-full bg-emerald-500"></span>
-<span>STATUS: IMMEDIATE AVAILABILITY</span>
-</div>
-<p class="font-title-sm text-title-sm font-semibold text-slate-900">Open for Engineering Roles</p>
-<p class="font-body-sm text-body-sm text-slate-600">Looking to deploy secure full-stack systems, architect autonomous AI agents, and join mission-driven engineering teams.</p>
-</div>
-<!-- Contact Coordinates -->
-<div class="space-y-3">
-<div class="flex items-center gap-space-md p-space-md rounded-xl bg-white border border-slate-200 shadow-sm">
-<div class="w-10 h-10 rounded-lg bg-sky-50 border border-sky-100 flex items-center justify-center text-sky-600">
-<span class="material-symbols-outlined">mail</span>
-</div>
-<div class="flex flex-col">
-<span class="font-label-mono-sm text-label-mono-sm text-slate-500 font-medium">DIRECT TRANSMISSION</span>
-<span class="font-body-md text-body-md text-slate-900 font-semibold">pushkar.patade@example.com</span>
-</div>
-</div>
-<div class="flex items-center gap-space-md p-space-md rounded-xl bg-white border border-slate-200 shadow-sm">
-<div class="w-10 h-10 rounded-lg bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600">
-<span class="material-symbols-outlined">location_on</span>
-</div>
-<div class="flex flex-col">
-<span class="font-label-mono-sm text-label-mono-sm text-slate-500 font-medium">BASE OF OPERATIONS</span>
-<span class="font-body-md text-body-md text-slate-900 font-semibold">Pune, Maharashtra, India</span>
-</div>
-</div>
-<div class="flex items-center gap-space-md p-space-md rounded-xl bg-white border border-slate-200 shadow-sm">
-<div class="w-10 h-10 rounded-lg bg-cyan-50 border border-cyan-100 flex items-center justify-center text-cyan-600">
-<span class="material-symbols-outlined">share</span>
-</div>
-<div class="flex flex-col">
-<span class="font-label-mono-sm text-label-mono-sm text-slate-500 font-medium">NETWORKS</span>
-<span class="font-body-md text-body-md text-slate-900 font-semibold">LinkedIn // GitHub</span>
-</div>
-</div>
-</div>
-</div>
-<!-- Terminal Verification Box -->
-<div class="p-space-md rounded-xl bg-slate-100 border border-slate-200 font-code-inline text-code-inline text-slate-600 flex items-center justify-between">
-<span>SECURE PROTOCOL V4.2</span>
-<span class="text-indigo-600 font-semibold">ENCRYPTED 256-BIT</span>
-</div>
-</div>
-<!-- Right Column: Glassmorphic Contact Transmission Form -->
-<div class="lg:col-span-7 p-space-xl rounded-3xl bg-white border border-slate-200 shadow-sm">
-<form class="flex flex-col gap-space-md" onsubmit="handleFormSubmit(event)">
-<div class="grid grid-cols-1 sm:grid-cols-2 gap-space-md">
-<div class="flex flex-col gap-space-xs">
-<label class="font-label-mono-sm text-label-mono-sm uppercase text-slate-700 font-semibold" for="contact-name">Full Name *</label>
-<input class="w-full bg-slate-50 border border-slate-200 px-space-md py-3 rounded-xl text-slate-900 font-body-sm text-body-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" id="contact-name" placeholder="Dr. Sarah Connor" required="" type="text"/>
-</div>
-<div class="flex flex-col gap-space-xs">
-<label class="font-label-mono-sm text-label-mono-sm uppercase text-slate-700 font-semibold" for="contact-email">Email Address *</label>
-<input class="w-full bg-slate-50 border border-slate-200 px-space-md py-3 rounded-xl text-slate-900 font-body-sm text-body-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" id="contact-email" placeholder="sarah@enterprise.io" required="" type="email"/>
-</div>
-</div>
-<div class="flex flex-col gap-space-xs">
-<label class="font-label-mono-sm text-label-mono-sm uppercase text-slate-700 font-semibold" for="contact-subject">Inquiry Subject *</label>
-<input class="w-full bg-slate-50 border border-slate-200 px-space-md py-3 rounded-xl text-slate-900 font-body-sm text-body-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" id="contact-subject" placeholder="Full-Stack Engineering / Agentic AI Role" required="" type="text"/>
-</div>
-<div class="flex flex-col gap-space-xs">
-<label class="font-label-mono-sm text-label-mono-sm uppercase text-slate-700 font-semibold" for="contact-message">Message &amp; Mission Details *</label>
-<textarea class="w-full bg-slate-50 border border-slate-200 px-space-md py-3 rounded-xl text-slate-900 font-body-sm text-body-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 resize-none" id="contact-message" placeholder="Describe the challenge, project timeline, or role requirements..." required="" rows="5"></textarea>
-</div>
-<div class="hidden p-space-md rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 font-label-mono-sm text-label-mono-sm" id="form-alert">
-            MESSAGE DISPATCHED SECURELY // THANK YOU.
-          </div>
-<button class="w-full py-4 rounded-xl bg-slate-900 text-white font-body-md text-body-md font-semibold hover:bg-slate-800 transition-all shadow-md shadow-slate-900/10 flex items-center justify-center gap-space-sm group" type="submit">
-<span>Transmit Message</span>
-<span class="material-symbols-outlined text-base group-hover:translate-x-1 transition-transform">send</span>
-</button>
-</form>
-</div>
-</div>
-</section>
-</div>
-<script>
-  // Mobile Navigation Drawer Toggle
-  const mobileBtn = document.getElementById('mobile-menu-btn');
-  const mobileMenu = document.getElementById('mobile-menu');
-  const menuIcon = document.getElementById('menu-icon');
-
-  if (mobileBtn && mobileMenu) {
-    mobileBtn.addEventListener('click', () => {
-      const isHidden = mobileMenu.classList.contains('hidden');
-      if (isHidden) {
-        mobileMenu.classList.remove('hidden');
-        menuIcon.textContent = 'close';
-      } else {
-        mobileMenu.classList.add('hidden');
-        menuIcon.textContent = 'menu';
+      // Re-draw current frame after resize
+      if (renderedFrame >= 0 && frames[renderedFrame] && frames[renderedFrame].complete) {
+        drawFrame(frames[renderedFrame]);
       }
-    });
-
-    document.querySelectorAll('.mobile-nav-link').forEach(link => {
-      link.addEventListener('click', () => {
-        mobileMenu.classList.add('hidden');
-        menuIcon.textContent = 'menu';
-      });
-    });
-  }
-
-  // Lightbox Modal for Certificates & Hackathon Photos
-  function openModal(src, title) {
-    let modal = document.getElementById('lightbox-modal');
-    if (!modal) {
-      modal = document.createElement('div');
-      modal.id = 'lightbox-modal';
-      modal.className = 'fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4';
-      modal.innerHTML = `
-        <div class="relative max-w-4xl w-full bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-2xl">
-          <div class="p-4 bg-slate-900 text-white flex items-center justify-between">
-            <span id="modal-title" class="font-semibold text-xs sm:text-sm truncate pr-4 text-sky-400"></span>
-            <button onclick="closeModal()" class="p-1 rounded-lg bg-slate-800 text-slate-300 hover:text-white">
-              <span class="material-symbols-outlined text-base">close</span>
-            </button>
-          </div>
-          <div class="p-4 bg-slate-100 flex items-center justify-center max-h-[80vh] overflow-auto">
-            <img id="modal-img" src="" alt="Preview" class="max-h-[75vh] w-auto object-contain rounded-xl shadow"/>
-          </div>
-        </div>
-      `;
-      document.body.appendChild(modal);
-      modal.addEventListener('click', (e) => {
-        if (e.target.id === 'lightbox-modal') closeModal();
-      });
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') closeModal();
-      });
     }
-    document.getElementById('modal-img').src = src;
-    document.getElementById('modal-title').textContent = title || 'Preview';
-    modal.classList.remove('hidden');
-  }
+    window.addEventListener('resize', resizeCanvas);
 
-  function closeModal() {
-    const modal = document.getElementById('lightbox-modal');
-    if (modal) modal.classList.add('hidden');
-  }
+    // High performance 'cover' draw function maintaining aspect ratio
+    function drawFrame(img) {
+      if (!img || !img.complete) return;
+      const cw = canvas.width;
+      const ch = canvas.height;
+      const iw = img.naturalWidth || img.width;
+      const ih = img.naturalHeight || img.height;
 
-  // Quick Prompt Click
-  function handlePromptClick(promptText) {
-    const input = document.getElementById('chat-input');
-    if (input) {
-      input.value = promptText;
-      sendCustomMessage();
+      const scale = Math.max(cw / iw, ch / ih);
+      const nw = iw * scale;
+      const nh = ih * scale;
+      const x = (cw - nw) / 2;
+      const y = (ch - nh) / 2;
+
+      ctx.drawImage(img, 0, 0, iw, ih, x, y, nw, nh);
     }
-  }
 
-  // First-Person Human-Friendly Chatbot Logic
-  function sendCustomMessage() {
-    const input = document.getElementById('chat-input');
-    const messages = document.getElementById('chat-messages');
-    if (!input || !messages || !input.value.trim()) return;
+    // Preload image sequence
+    function preloadFrames() {
+      // 1. Immediately load Frame 0 so screen shows content instantly
+      const firstImg = new Image();
+      firstImg.src = getFrameUrl(0);
+      firstImg.onload = () => {
+        frames[0] = firstImg;
+        loadedCount++;
+        resizeCanvas();
+        drawFrame(firstImg);
+      };
 
-    const userText = input.value.trim();
+      // 2. Load all remaining frames
+      for (let i = 0; i < TOTAL_FRAMES; i++) {
+        if (i === 0 && frames[0]) continue;
+        const img = new Image();
+        img.src = getFrameUrl(i);
+        img.onload = () => {
+          frames[i] = img;
+          loadedCount++;
+          const percent = Math.floor((loadedCount / TOTAL_FRAMES) * 100);
+          if (loader) {
+            loader.textContent = `LOADING FRAMES: ${percent}%`;
+            if (percent >= 100) {
+              setTimeout(() => {
+                loader.style.opacity = '0';
+              }, 400);
+            }
+          }
+        };
+      }
+    }
 
-    // User Message Bubble
-    const userDiv = document.createElement('div');
-    userDiv.className = 'flex items-start justify-end gap-space-sm';
-    userDiv.innerHTML = `
-      <div class="p-3 rounded-xl bg-slate-900 text-white max-w-md leading-relaxed font-medium shadow-sm">
-        ${escapeHtml(userText)}
-      </div>
-    `;
-    messages.appendChild(userDiv);
-    input.value = '';
-    messages.scrollTop = messages.scrollHeight;
-
-    // Simulate Agent Thinking
-    setTimeout(() => {
-      const lower = userText.toLowerCase();
-      let reply = "";
-
-      if (lower.includes('hi') || lower.includes('hello') || lower.includes('hey') || lower.includes('who are you')) {
-        reply = "<strong>Hi, I am Pushkar!</strong> Great to meet you!<br/><br/>I am a final-year B.Tech Computer Science (Cybersecurity) student at <strong>MIT ADT University, Pune</strong> with a <strong>7.28 CGPA</strong>.<br/><br/>I specialize in <strong>MERN Stack Development</strong>, <strong>Agentic AI</strong>, and <strong>Zero-Trust defensive security</strong>. Ask me anything about my live projects, research paper, or placement readiness!";
-      } else if (lower.includes('cgpa') || lower.includes('gpa') || lower.includes('marks') || lower.includes('college') || lower.includes('university')) {
-        reply = "My current <strong>CGPA is 7.28</strong> in <strong>B.Tech Computer Science and Engineering (Cybersecurity)</strong> at <strong>MIT ADT University, Pune</strong> (2022–2026).<br/><br/>I completed Class XII at Modern English School, Belhe and Class X at Kukadi Valley Public School. I've maintained consistent academics while deploying production systems!";
-      } else if (lower.includes('mern') || lower.includes('react') || lower.includes('node') || lower.includes('express') || lower.includes('mongo') || lower.includes('vidyashala') || lower.includes('upgrad')) {
-        reply = "I completed an intensive <strong>MERN Stack Internship at Vidhyashala (upGrad)</strong> [Certificate ID: <strong>VID24564</strong>]!<br/><br/>I developed responsive student portals with React.js, engineered Express.js REST APIs with JWT security and rate-limiting, and structured MongoDB schemas for high-concurrency learner platforms.";
-      } else if (lower.includes('travelpilot') || lower.includes('travel') || lower.includes('agentic')) {
-        reply = "<strong>TravelPilot AI</strong> is my flagship autonomous Agentic AI supervisor!<br/><br/>It is deployed live on Render at: <a href='https://travel-agent-final99.onrender.com/' target='_blank' class='text-sky-600 underline font-semibold'>travel-agent-final99.onrender.com</a>.<br/><br/>It dynamically manages flight cancellations and weather delays in real-time using LangGraph state machines, FastAPI, React, Firebase Phone Auth, and Resend OTP. Code on GitHub at: <a href='https://github.com/Pushkarpatade/travel-agent-final99' target='_blank' class='text-indigo-600 underline font-semibold'>Pushkarpatade/travel-agent-final99</a>!";
-      } else if (lower.includes('vision') || lower.includes('billing') || lower.includes('sih') || lower.includes('hackathon') || lower.includes('checkout')) {
-        reply = "In the <strong>Smart India Hackathon (SIH 2025)</strong>, my team <strong>Thunder Forge</strong> built <strong>VisionCheckout AI</strong> (SIH25135).<br/><br/>It is deployed live on Render at: <a href='https://vision-auto-billing.onrender.com/' target='_blank' class='text-amber-600 underline font-semibold'>vision-auto-billing.onrender.com</a>!<br/><br/>It uses YOLOv8 object detection and OpenCV to replace barcode scanning with automated real-time retail billing.";
-      } else if (lower.includes('research') || lower.includes('paper') || lower.includes('ijcrt') || lower.includes('zero trust') || lower.includes('zero-trust')) {
-        reply = "I co-authored a published research paper in the <strong>International Journal of Creative Research Thoughts (IJCRT)</strong> titled:<br/><em>'AI-Driven Zero-Trust Identity Risk And Adaptive Access Engine: A Literature Review'</em>.<br/><br/>• <strong>Impact Factor:</strong> 7.97 (Google Scholar)<br/>• <strong>Paper ID:</strong> IJCRT26A4110 • <strong>Reg ID:</strong> 306828 • April 2026<br/><br/>You can download the verified certificate directly from the Research section on this page!";
-      } else if (lower.includes('tagline') || lower.includes('philosophy') || lower.includes('fast') || lower.includes('secure')) {
-        reply = "My core engineering motto: <em>'We can do a lot of work with AI fast and secure.'</em><br/><br/>I use Agentic AI and LLM workflows to accelerate delivery 10x without ever compromising on defensive security and rigorous architecture!";
-      } else if (lower.includes('resume') || lower.includes('cv')) {
-        reply = "You can download my verified ATS resume right now by clicking the <a href='Pushkar_Patade_Resume.pdf' download='Pushkar_Patade_Resume.pdf' class='text-sky-600 underline font-semibold'>Download Official Resume</a> button in the navigation header or hero section!";
-      } else if (lower.includes('contact') || lower.includes('hire') || lower.includes('email') || lower.includes('phone') || lower.includes('placement')) {
-        reply = "I am actively interviewing and available to join immediately for <strong>MERN Stack Developer</strong>, <strong>Software Engineer</strong>, or <strong>AI / Cybersecurity</strong> roles!<br/><br/>• <strong>Email:</strong> pushkarpatade97@gmail.com<br/>• <strong>Phone:</strong> +91 87883 24519<br/>• <strong>GitHub:</strong> <a href='https://github.com/Pushkarpatade' target='_blank' class='text-indigo-600 underline font-semibold'>github.com/Pushkarpatade</a><br/>• <strong>Location:</strong> Pune, India (Open to relocation/remote)";
+    // Calculate normalized scroll position
+    function updateScrollProgress() {
+      const scrollableHeight = document.documentElement.scrollHeight - window.innerHeight;
+      if (scrollableHeight <= 0) {
+        targetProgress = 0;
       } else {
-        reply = "Thank you for asking! I am <strong>Pushkar Patade</strong> (CGPA: <strong>7.28</strong> at MIT ADT University). I build <strong>MERN stack apps</strong> and <strong>Agentic AI systems</strong>. Check out my live apps: <a href='https://travel-agent-final99.onrender.com/' target='_blank' class='text-sky-600 underline'>TravelPilot AI</a> and <a href='https://vision-auto-billing.onrender.com/' target='_blank' class='text-amber-600 underline'>VisionCheckout AI</a>!";
+        targetProgress = Math.min(1, Math.max(0, window.scrollY / scrollableHeight));
+      }
+    }
+    window.addEventListener('scroll', updateScrollProgress, { passive: true });
+
+    // Smooth Lerp animation loop (smooth damping)
+    function animate() {
+      // Linear interpolation (Lerp) for ultra-smooth fluid motion (easing factor 0.12)
+      currentProgress += (targetProgress - currentProgress) * 0.12;
+
+      // Map progress to frame index [0, TOTAL_FRAMES - 1]
+      const frameIndex = Math.min(
+        TOTAL_FRAMES - 1,
+        Math.max(0, Math.floor(currentProgress * (TOTAL_FRAMES - 1)))
+      );
+
+      // Only draw when the frame changes
+      if (frameIndex !== renderedFrame) {
+        const frameImg = frames[frameIndex];
+        if (frameImg && frameImg.complete) {
+          drawFrame(frameImg);
+          renderedFrame = frameIndex;
+        } else {
+          // If the target frame is not yet ready, draw the closest available frame
+          for (let offset = 1; offset < 10; offset++) {
+            const prev = frames[frameIndex - offset];
+            if (prev && prev.complete) {
+              drawFrame(prev);
+              break;
+            }
+            const next = frames[frameIndex + offset];
+            if (next && next.complete) {
+              drawFrame(next);
+              break;
+            }
+          }
+        }
       }
 
-      const agentDiv = document.createElement('div');
-      agentDiv.className = 'flex items-start gap-space-sm';
-      agentDiv.innerHTML = `
-        <div class="w-7 h-7 rounded-lg bg-sky-100 text-sky-700 border border-sky-200 flex items-center justify-center shrink-0">
-          <span class="material-symbols-outlined text-sm">smart_toy</span>
-        </div>
-        <div class="p-3.5 rounded-xl bg-white border border-slate-200 text-slate-800 max-w-lg leading-relaxed shadow-sm">
-          ${reply}
-        </div>
-      `;
-      messages.appendChild(agentDiv);
-      messages.scrollTop = messages.scrollHeight;
-    }, 350);
-  }
-
-  function handleFormSubmit(e) {
-    e.preventDefault();
-    const alertBox = document.getElementById('form-alert');
-    if (alertBox) {
-      alertBox.classList.remove('hidden');
-      setTimeout(() => {
-        alertBox.classList.add('hidden');
-        e.target.reset();
-      }, 4000);
+      requestAnimationFrame(animate);
     }
-  }
 
-  function escapeHtml(str) {
-    return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-  }
-</script></main><aside class="fixed bottom-space-lg right-space-lg z-40"><button class="flex items-center gap-space-sm px-space-md py-space-sm rounded-full bg-white/95 border border-slate-200 text-slate-900 hover:bg-slate-50 shadow-lg shadow-slate-300/40 transition-all group" type="button"><span class="flex h-2.5 w-2.5 rounded-full bg-sky-500 animate-pulse"></span><span class="font-label-mono-sm text-label-mono-sm tracking-wider uppercase font-semibold text-slate-800">PUSHKAR AI</span><span class="material-symbols-outlined text-slate-500 group-hover:text-indigo-600 transition-colors text-base">smart_toy</span></button></aside><footer class="w-full bg-white border-t border-slate-200 py-space-xl shadow-[0_-1px_6px_rgba(0,0,0,0.02)]"><div class="max-w-7xl mx-auto px-margin-mobile lg:px-margin flex flex-col md:flex-row items-start md:items-center justify-between gap-space-lg"><div class="flex flex-col gap-space-xs max-w-md"><div class="flex items-center gap-space-sm"><span class="font-title-sm text-title-sm font-semibold text-slate-900 tracking-tight">PUSHKAR PATADE</span><span class="font-badge-tech text-badge-tech uppercase px-2 py-0.5 rounded bg-sky-50 border border-sky-200/70 text-sky-700 font-semibold">CORE ARCHITECT</span></div><p class="font-body-sm text-body-sm text-slate-600">Engineering fault-tolerant cybersecurity infrastructure, distributed systems, and autonomous agentic AI models with absolute stealth precision.</p></div><div class="flex flex-wrap items-center gap-space-md font-body-sm text-body-sm text-slate-600"><a class="hover:text-slate-900 transition-colors" data-path="home" href="#">Home</a><a class="hover:text-slate-900 transition-colors" data-path="projects" href="#projects">Projects</a><a class="hover:text-slate-900 transition-colors" data-path="experience" href="#experience">Experience</a><a class="hover:text-slate-900 transition-colors" data-path="research" href="#research">Research</a><a class="hover:text-slate-900 transition-colors" data-path="contact" href="#contact">Contact</a></div><div class="flex items-center gap-space-md text-slate-500"><a aria-label="Terminal" class="hover:text-indigo-600 transition-colors" href="#"><span class="material-symbols-outlined">terminal</span></a><a aria-label="Code Repository" class="hover:text-indigo-600 transition-colors" href="#"><span class="material-symbols-outlined">code</span></a><a aria-label="Network Connection" class="hover:text-indigo-600 transition-colors" href="#"><span class="material-symbols-outlined">hub</span></a><a aria-label="Send Transmission" class="hover:text-indigo-600 transition-colors" href="#"><span class="material-symbols-outlined">alternate_email</span></a></div></div><div class="max-w-7xl mx-auto px-margin-mobile lg:px-margin mt-space-lg pt-space-md flex flex-col sm:flex-row items-center justify-between gap-space-sm text-slate-500 font-label-mono-sm text-label-mono-sm border-t border-slate-100"><span>© 2025 PUSHKAR PATADE. ALL RIGHTS RESERVED.</span><span class="text-slate-400">ENCRYPTED TRANSMISSION // PROTOCOL V4.2</span></div></footer></body></html>
+    // Initialize
+    resizeCanvas();
+    preloadFrames();
+    updateScrollProgress();
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
