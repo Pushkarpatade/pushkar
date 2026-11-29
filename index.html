@@ -5,21 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Pushkar Patade | Cybersecurity & AI Engineer — Sentinel AI</title>
   
-  <!-- Modern Google Fonts: Plus Jakarta Sans & Space Grotesk -->
+  <!-- Modern Google Fonts: Plus Jakarta Sans -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
   
-  <!-- FontAwesome Icons for clean UI cues -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 
   <style>
     :root {
       --bg-dark: #08090d;
-      --bg-card: rgba(18, 20, 29, 0.75);
-      --bg-card-hover: rgba(28, 32, 46, 0.9);
+      --bg-card: rgba(13, 16, 25, 0.82);
+      --bg-card-hover: rgba(22, 27, 42, 0.94);
       --border-subtle: rgba(255, 255, 255, 0.08);
-      --border-glow: rgba(255, 87, 34, 0.4);
+      --border-hover: rgba(255, 87, 34, 0.45);
       --accent-orange: #ff5722;
       --accent-orange-hover: #ff7043;
       --accent-cyan: #00e5ff;
@@ -34,33 +34,79 @@
       padding: 0;
     }
 
-    html, body {
-      width: 100%;
-      min-height: 100%;
+    html {
+      scroll-behavior: smooth;
       background-color: var(--bg-dark);
+    }
+
+    body {
+      width: 100%;
+      min-height: 100vh;
+      margin: 0;
+      padding: 0;
+      background-color: transparent;
       color: var(--text-white);
       font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
       overflow-x: hidden;
       -webkit-font-smoothing: antialiased;
     }
 
-    /* Fixed Top Navigation Bar */
+    /* ========================================================
+       PINNED FULL-VIEWPORT CANVAS ENGINE (Always visible in bg)
+       ======================================================== */
+    #canvas-container {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg-dark);
+    }
+
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      object-fit: cover;
+      image-rendering: -webkit-optimize-contrast;
+      image-rendering: crisp-edges;
+    }
+
+    /* Ambient soft vignette overlay to give text readability while keeping crystals vivid */
+    #canvas-vignette {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 1;
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 50%, rgba(8, 9, 13, 0.2) 0%, rgba(8, 9, 13, 0.72) 100%);
+    }
+
+    /* ========================================================
+       FIXED TOP NAVIGATION (Exact Folioblox Navbar)
+       ======================================================== */
     header {
       position: fixed;
       top: 0;
       left: 0;
       width: 100%;
-      height: 76px;
+      height: 78px;
       z-index: 100;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 40px;
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      background: rgba(8, 9, 13, 0.7);
+      padding: 0 48px;
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      background: rgba(8, 9, 13, 0.65);
       border-bottom: 1px solid var(--border-subtle);
-      transition: all 0.3s ease;
     }
 
     .brand-logo {
@@ -70,7 +116,7 @@
       text-decoration: none;
       color: var(--text-white);
       font-weight: 800;
-      font-size: 1.35rem;
+      font-size: 1.4rem;
       letter-spacing: -0.02em;
     }
 
@@ -85,45 +131,41 @@
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.08em;
-      padding: 3px 8px;
+      padding: 3px 9px;
       border-radius: 999px;
       background: rgba(255, 87, 34, 0.15);
       color: var(--accent-orange);
-      border: 1px solid rgba(255, 87, 34, 0.3);
+      border: 1px solid rgba(255, 87, 34, 0.35);
     }
 
-    /* Navigation Tabs */
+    /* Center Nav Tabs */
     .nav-tabs {
       display: flex;
       align-items: center;
-      gap: 8px;
-      background: rgba(255, 255, 255, 0.04);
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.05);
       padding: 5px 8px;
       border-radius: 999px;
       border: 1px solid var(--border-subtle);
     }
 
-    .nav-tab-btn {
+    .nav-tab-link {
       background: transparent;
       border: none;
       color: var(--text-muted);
       font-size: 0.92rem;
-      font-weight: 500;
-      padding: 7px 18px;
+      font-weight: 600;
+      padding: 8px 18px;
       border-radius: 999px;
+      text-decoration: none;
       cursor: pointer;
-      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-      outline: none;
+      transition: all 0.25s ease;
+      display: inline-block;
     }
 
-    .nav-tab-btn:hover {
-      color: var(--text-white);
-    }
-
-    .nav-tab-btn.active {
+    .nav-tab-link:hover, .nav-tab-link.active {
       color: #000000;
       background: #ffffff;
-      font-weight: 700;
       box-shadow: 0 4px 14px rgba(255, 255, 255, 0.18);
     }
 
@@ -131,35 +173,33 @@
     .cta-button {
       display: inline-flex;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
       background: #ffffff;
       color: #000000;
-      padding: 6px 6px 6px 18px;
+      padding: 6px 6px 6px 20px;
       border-radius: 999px;
-      font-size: 0.9rem;
+      font-size: 0.92rem;
       font-weight: 700;
       text-decoration: none;
       transition: all 0.25s ease;
       cursor: pointer;
-      border: none;
     }
 
     .cta-button:hover {
       transform: translateY(-2px);
-      box-shadow: 0 6px 20px rgba(255, 87, 34, 0.3);
-      background: #ffffff;
+      box-shadow: 0 6px 24px rgba(255, 87, 34, 0.35);
     }
 
     .cta-button .btn-icon {
-      width: 32px;
-      height: 32px;
+      width: 34px;
+      height: 34px;
       border-radius: 50%;
       background: var(--accent-orange);
       color: #ffffff;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 0.85rem;
+      font-size: 0.88rem;
       transition: transform 0.25s ease;
     }
 
@@ -167,86 +207,43 @@
       transform: rotate(45deg);
     }
 
-    /* TAB VIEWS CONTAINER */
-    .view-panel {
-      display: none;
-      width: 100%;
-      opacity: 0;
-      transition: opacity 0.3s ease;
-    }
-
-    .view-panel.active {
-      display: block;
-      opacity: 1;
-    }
-
     /* ========================================================
-       HOME VIEW: SCROLL ANIMATION + EDITORIAL HERO OVERLAY
+       CONTENT WRAPPER (Stacks on top of the pinned canvas)
        ======================================================== */
-    #view-home {
+    #app-content {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+    }
+
+    /* SECTION 1: HERO VIEW (Exact Folioblox editorial layout) */
+    .hero-section {
       position: relative;
       width: 100%;
-      height: 2800px; /* Generous smooth scroll scrubbing distance */
-    }
-
-    /* Canvas Stage - Fixed to Viewport at all times */
-    #canvas-container {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100vw;
-      height: 100vh;
-      z-index: 1;
-      pointer-events: none;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: #08090d;
-    }
-
-    canvas {
-      display: block;
-      width: 100vw;
-      height: 100vh;
-      object-fit: cover;
-      image-rendering: -webkit-optimize-contrast;
-      image-rendering: crisp-edges;
-    }
-
-    /* Editorial Hero Overlay Layout (Folioblox typography) */
-    .hero-overlay {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100vw;
-      height: 100vh;
-      z-index: 20;
-      pointer-events: none;
+      min-height: 100vh;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      padding: 100px 50px 36px 50px;
-      transition: opacity 0.15s ease-out, transform 0.15s ease-out;
+      padding: 120px 48px 36px 48px;
     }
 
-    /* Top/Middle Hero Content: 2-column editorial */
     .hero-main-row {
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
-      margin-top: 4vh;
+      margin-top: 5vh;
       width: 100%;
     }
 
-    /* Left: Intro & Giant Title */
+    /* Left: Intro & Giant Bold Title */
     .hero-left {
-      max-width: 580px;
+      max-width: 620px;
     }
 
     .hero-tag {
       color: var(--accent-orange);
       font-size: 1.15rem;
-      font-weight: 600;
+      font-weight: 700;
       letter-spacing: -0.01em;
       margin-bottom: 12px;
       display: inline-flex;
@@ -255,7 +252,7 @@
     }
 
     .hero-title {
-      font-size: clamp(3rem, 6.2vw, 5.8rem);
+      font-size: clamp(3.2rem, 6.5vw, 6rem);
       font-weight: 800;
       line-height: 0.98;
       letter-spacing: -0.035em;
@@ -263,21 +260,21 @@
       text-transform: capitalize;
     }
 
-    /* Right: Tagline & Subtext */
+    /* Right: Tagline & Subtitle */
     .hero-right {
-      max-width: 440px;
+      max-width: 460px;
       text-align: left;
-      padding-top: 20px;
-      background: rgba(8, 9, 13, 0.4);
+      padding-top: 10px;
+      background: rgba(8, 9, 13, 0.45);
       padding: 24px;
-      border-radius: 16px;
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 18px;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
     }
 
     .hero-right h2 {
-      font-size: clamp(1.4rem, 2.2vw, 1.95rem);
+      font-size: clamp(1.4rem, 2.2vw, 2rem);
       font-weight: 700;
       line-height: 1.25;
       color: #ffffff;
@@ -289,14 +286,13 @@
       font-size: 0.98rem;
       line-height: 1.6;
       color: var(--text-muted);
-      font-weight: 400;
     }
 
-    /* Bottom Row: Numbered Ticker Tags */
+    /* Bottom Ticker Row */
     .hero-ticker-row {
       width: 100%;
       border-top: 1px solid rgba(255, 255, 255, 0.12);
-      padding-top: 22px;
+      padding-top: 24px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -311,68 +307,57 @@
       font-size: 0.95rem;
       font-weight: 600;
       color: #ffffff;
-      letter-spacing: -0.01em;
     }
 
     .ticker-item .num {
       color: var(--accent-orange);
-      font-weight: 700;
-      font-size: 0.88rem;
+      font-weight: 800;
+      font-size: 0.92rem;
     }
 
-    /* Scroll Prompt indicator */
-    .scroll-hint {
-      position: fixed;
-      bottom: 24px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 25;
-      pointer-events: auto;
+    /* Scroll indicator */
+    .scroll-indicator {
       display: flex;
-      flex-direction: column;
       align-items: center;
-      gap: 6px;
-      cursor: pointer;
-      opacity: 0.85;
-      transition: opacity 0.2s;
-    }
-
-    .scroll-hint:hover {
-      opacity: 1;
+      justify-content: center;
+      padding-bottom: 16px;
     }
 
     .scroll-pill {
-      font-size: 0.76rem;
+      font-size: 0.78rem;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.1em;
       color: var(--text-muted);
-      background: rgba(255, 255, 255, 0.06);
-      padding: 6px 14px;
+      background: rgba(255, 255, 255, 0.08);
+      padding: 8px 18px;
       border-radius: 999px;
       border: 1px solid var(--border-subtle);
-      display: flex;
+      display: inline-flex;
       align-items: center;
       gap: 8px;
+      text-decoration: none;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
     }
 
     .scroll-pill i {
-      animation: bounceY 1.8s infinite ease-in-out;
       color: var(--accent-orange);
+      animation: bounceDown 1.8s infinite ease-in-out;
     }
 
-    @keyframes bounceY {
+    @keyframes bounceDown {
       0%, 100% { transform: translateY(0); }
       50% { transform: translateY(5px); }
     }
 
     /* ========================================================
-       CONTENT VIEWS: ABOUT, PROJECTS, SKILLS, CONTACT
+       CONTENT SECTIONS (About, Projects, Skills, Contact)
        ======================================================== */
-    .content-container {
-      max-width: 1240px;
+    .content-section {
+      padding: 120px 48px 80px 48px;
+      max-width: 1280px;
       margin: 0 auto;
-      padding: 110px 32px 80px 32px;
     }
 
     .section-eyebrow {
@@ -381,18 +366,19 @@
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.12em;
-      margin-bottom: 8px;
+      margin-bottom: 10px;
       display: flex;
       align-items: center;
       gap: 8px;
     }
 
     .section-heading {
-      font-size: clamp(2.4rem, 4.5vw, 3.8rem);
+      font-size: clamp(2.4rem, 4.5vw, 4rem);
       font-weight: 800;
       line-height: 1.05;
       letter-spacing: -0.03em;
       margin-bottom: 20px;
+      color: #ffffff;
     }
 
     .section-desc {
@@ -403,27 +389,25 @@
       margin-bottom: 48px;
     }
 
-    /* Modern Glass Card */
+    /* Glass Cards */
     .glass-card {
       background: var(--bg-card);
       border: 1px solid var(--border-subtle);
-      border-radius: 20px;
-      padding: 32px;
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
+      border-radius: 22px;
+      padding: 34px;
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
       transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
       position: relative;
-      overflow: hidden;
     }
 
     .glass-card:hover {
       background: var(--bg-card-hover);
-      border-color: rgba(255, 87, 34, 0.35);
+      border-color: var(--border-hover);
       transform: translateY(-4px);
-      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.5), 0 0 24px rgba(255, 87, 34, 0.1);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5), 0 0 24px rgba(255, 87, 34, 0.12);
     }
 
-    /* Grid Layouts */
     .grid-2 {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
@@ -436,7 +420,39 @@
       gap: 24px;
     }
 
-    /* Projects Filter Bar */
+    /* Stats Bar */
+    .stats-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 20px;
+      margin-bottom: 48px;
+    }
+
+    .stat-box {
+      background: rgba(13, 16, 25, 0.85);
+      border: 1px solid var(--border-subtle);
+      border-radius: 18px;
+      padding: 26px;
+      text-align: center;
+      backdrop-filter: blur(14px);
+    }
+
+    .stat-number {
+      font-size: 2.8rem;
+      font-weight: 800;
+      color: var(--accent-orange);
+      line-height: 1;
+      margin-bottom: 8px;
+      letter-spacing: -0.03em;
+    }
+
+    .stat-label {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    /* Filter Bar */
     .filter-bar {
       display: flex;
       gap: 10px;
@@ -450,7 +466,7 @@
       color: var(--text-muted);
       font-size: 0.88rem;
       font-weight: 600;
-      padding: 8px 18px;
+      padding: 8px 20px;
       border-radius: 999px;
       cursor: pointer;
       transition: all 0.2s;
@@ -462,7 +478,6 @@
       border-color: var(--accent-orange);
     }
 
-    /* Project Card Specifics */
     .project-badge {
       display: inline-block;
       font-size: 0.74rem;
@@ -478,25 +493,24 @@
     }
 
     .project-title {
-      font-size: 1.45rem;
+      font-size: 1.5rem;
       font-weight: 700;
       letter-spacing: -0.02em;
-      margin-bottom: 10px;
+      margin-bottom: 12px;
       color: #ffffff;
     }
 
     .project-desc {
-      font-size: 0.95rem;
+      font-size: 0.96rem;
       color: var(--text-muted);
       line-height: 1.6;
-      margin-bottom: 20px;
+      margin-bottom: 22px;
     }
 
     .tag-cluster {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
-      margin-top: auto;
     }
 
     .tech-tag {
@@ -509,42 +523,11 @@
       border-radius: 6px;
     }
 
-    /* Stats Grid */
-    .stats-bar {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 20px;
-      margin-bottom: 48px;
-    }
-
-    .stat-box {
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid var(--border-subtle);
-      border-radius: 16px;
-      padding: 24px;
-      text-align: center;
-    }
-
-    .stat-number {
-      font-size: 2.8rem;
-      font-weight: 800;
-      color: var(--accent-orange);
-      line-height: 1;
-      margin-bottom: 8px;
-      letter-spacing: -0.03em;
-    }
-
-    .stat-label {
-      font-size: 0.88rem;
-      color: var(--text-muted);
-      font-weight: 600;
-    }
-
-    /* Skills Bar / Cards */
+    /* Skills meter */
     .skill-category-title {
       font-size: 1.25rem;
       font-weight: 700;
-      margin-bottom: 18px;
+      margin-bottom: 20px;
       display: flex;
       align-items: center;
       gap: 10px;
@@ -581,59 +564,114 @@
       border-radius: 999px;
     }
 
-    /* Contact Details */
-    .contact-grid {
+    /* ========================================================
+       SECTION: FOOTER (Exact Folioblox 4-Column Footer from Image 1)
+       ======================================================== */
+    footer {
+      width: 100%;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(8, 9, 13, 0.92);
+      backdrop-filter: blur(24px);
+      padding: 72px 48px 36px 48px;
+      position: relative;
+      z-index: 20;
+    }
+
+    .footer-container {
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+
+    .footer-top-row {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 36px;
+      grid-template-columns: 2fr 1fr 1fr 1.5fr;
+      gap: 48px;
+      margin-bottom: 56px;
     }
 
-    .contact-info-card {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-      padding: 20px;
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid var(--border-subtle);
-      border-radius: 14px;
-      margin-bottom: 14px;
-      text-decoration: none;
+    .footer-brand h3 {
+      font-size: 1.5rem;
+      font-weight: 800;
       color: #ffffff;
-      transition: all 0.2s;
+      margin-bottom: 12px;
+      letter-spacing: -0.02em;
     }
 
-    .contact-info-card:hover {
-      background: rgba(255, 87, 34, 0.1);
-      border-color: var(--accent-orange);
-      transform: translateX(4px);
+    .footer-brand p {
+      font-size: 0.95rem;
+      color: var(--text-muted);
+      line-height: 1.6;
+      max-width: 320px;
     }
 
-    .contact-icon {
-      width: 48px;
-      height: 48px;
-      border-radius: 12px;
-      background: rgba(255, 87, 34, 0.15);
+    .footer-col-title {
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #ffffff;
+      margin-bottom: 18px;
+    }
+
+    .footer-links {
+      list-style: none;
+    }
+
+    .footer-links li {
+      margin-bottom: 10px;
+    }
+
+    .footer-links a {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.94rem;
+      font-weight: 500;
+      transition: color 0.2s;
+    }
+
+    .footer-links a:hover {
       color: var(--accent-orange);
+    }
+
+    .footer-bottom-row {
       display: flex;
       align-items: center;
-      justify-content: center;
-      font-size: 1.25rem;
+      justify-content: space-between;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      padding-top: 28px;
+      font-size: 0.88rem;
+      color: var(--text-dim);
     }
 
-    /* Responsive Queries */
-    @media (max-width: 900px) {
+    .back-to-top {
+      color: var(--text-muted);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+      transition: color 0.2s;
+      cursor: pointer;
+    }
+
+    .back-to-top:hover {
+      color: var(--accent-orange);
+    }
+
+    /* Responsive */
+    @media (max-width: 992px) {
       header {
-        padding: 0 20px;
+        padding: 0 24px;
       }
       .nav-tabs {
-        display: none; /* Mobile menu can toggle */
+        display: none;
       }
-      .hero-overlay {
-        padding: 90px 24px 24px 24px;
+      .hero-section {
+        padding: 100px 24px 24px 24px;
       }
       .hero-main-row {
         flex-direction: column;
-        gap: 20px;
+        gap: 24px;
       }
       .hero-right {
         max-width: 100%;
@@ -641,8 +679,12 @@
       .hero-ticker-row {
         display: none;
       }
-      .contact-grid {
-        grid-template-columns: 1fr;
+      .content-section {
+        padding: 80px 24px;
+      }
+      .footer-top-row {
+        grid-template-columns: 1fr 1fr;
+        gap: 32px;
       }
     }
   </style>
@@ -651,46 +693,50 @@
 
   <!-- ==========================================
        FULL-SCREEN PINNED CANVAS ENGINE
-       (Direct child of body: immune to any scroll shifts or container transforms!)
+       (Fixed to viewport at all times - scrubs seamlessly through 246 Ultra-HD frames)
        ========================================== -->
   <div id="canvas-container">
     <canvas id="animation-canvas"></canvas>
   </div>
+  
+  <!-- Subtle ambient radial vignette -->
+  <div id="canvas-vignette"></div>
 
   <!-- ==========================================
        TOP FIXED NAVIGATION BAR (Folioblox Header)
        ========================================== -->
   <header>
     <!-- Brand Logo -->
-    <a href="#home" class="brand-logo" onclick="switchTab('home')">
-      <span>PUSHKAR.AI</span>
-      <span class="brand-badge">Sentinel</span>
+    <a href="#home" class="brand-logo">
+      <span>PUSHKAR PATADE</span>
+      <span class="brand-badge">Sentinel AI</span>
     </a>
 
     <!-- Center Navigation Tabs -->
     <nav class="nav-tabs">
-      <button class="nav-tab-btn active" data-tab="home" onclick="switchTab('home')">Home</button>
-      <button class="nav-tab-btn" data-tab="about" onclick="switchTab('about')">About</button>
-      <button class="nav-tab-btn" data-tab="projects" onclick="switchTab('projects')">Projects</button>
-      <button class="nav-tab-btn" data-tab="skills" onclick="switchTab('skills')">Skills</button>
-      <button class="nav-tab-btn" data-tab="contact" onclick="switchTab('contact')">Contact</button>
+      <a href="#home" class="nav-tab-link active">Home</a>
+      <a href="#about" class="nav-tab-link">About</a>
+      <a href="#projects" class="nav-tab-link">Projects</a>
+      <a href="#skills" class="nav-tab-link">Skills</a>
+      <a href="#contact" class="nav-tab-link">Contact</a>
     </nav>
 
     <!-- Pill Action Button -->
-    <button class="cta-button" onclick="switchTab('contact')">
+    <a href="#contact" class="cta-button">
       Get in touch
       <span class="btn-icon">
         <i class="fa-solid fa-arrow-right"></i>
       </span>
-    </button>
+    </a>
   </header>
 
   <!-- ==========================================
-       TAB 1: HOME (Canvas Scroll + Editorial Hero)
+       APP CONTENT (Flows naturally over canvas)
        ========================================== -->
-  <div id="view-home" class="view-panel active">
-    <!-- Editorial Hero Overlay (Matches Reference Image) -->
-    <div class="hero-overlay">
+  <div id="app-content">
+
+    <!-- SECTION 1: HERO VIEW (Folioblox Typography & Layout) -->
+    <section id="home" class="hero-section">
       <!-- 2-Column Main Row -->
       <div class="hero-main-row">
         <!-- Left: Big Title -->
@@ -714,7 +760,15 @@
         </div>
       </div>
 
-      <!-- Bottom: Ticker Tags with Orange Numbers -->
+      <!-- Scroll prompt -->
+      <div class="scroll-indicator">
+        <a href="#about" class="scroll-pill">
+          <i class="fa-solid fa-chevron-down"></i>
+          <span>Scroll to explore</span>
+        </a>
+      </div>
+
+      <!-- Bottom Ticker Tags with Orange Numbers -->
       <div class="hero-ticker-row">
         <div class="ticker-item">
           <span class="num">#01</span> Offensive Security
@@ -729,22 +783,10 @@
           <span class="num">#04</span> Full-Stack Systems
         </div>
       </div>
-    </div>
+    </section>
 
-    <!-- Scroll Hint -->
-    <div class="scroll-hint" onclick="window.scrollBy({ top: 600, behavior: 'smooth' })">
-      <div class="scroll-pill">
-        <i class="fa-solid fa-chevron-down"></i>
-        <span>Scroll to animate</span>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==========================================
-       TAB 2: ABOUT VIEW
-       ========================================== -->
-  <div id="view-about" class="view-panel">
-    <div class="content-container">
+    <!-- SECTION 2: ABOUT VIEW -->
+    <section id="about" class="content-section">
       <div class="section-eyebrow">
         <i class="fa-solid fa-user-shield"></i> Who I Am
       </div>
@@ -773,7 +815,6 @@
         </div>
       </div>
 
-      <!-- About Details Grid -->
       <div class="grid-2">
         <div class="glass-card">
           <div class="section-eyebrow"><i class="fa-solid fa-graduation-cap"></i> Education</div>
@@ -781,7 +822,7 @@
           <p class="project-desc">
             <strong>MIT Art, Design and Technology University, Pune</strong> (2022 — 2026)<br/>
             Current CGPA: <strong>7.28 / 10.0</strong>.<br/>
-            Core Coursework: Network Security, Cryptography, Machine Learning, Operating Systems Internals, Cloud Security, Ethical Hacking & Digital Forensics.
+            Core Focus: Cryptography, Network Security, Machine Learning, Operating Systems Internals, Cloud Security, Ethical Hacking & Digital Forensics.
           </p>
         </div>
 
@@ -793,14 +834,10 @@
           </p>
         </div>
       </div>
-    </div>
-  </div>
+    </section>
 
-  <!-- ==========================================
-       TAB 3: PROJECTS VIEW (Sentinel AI Suite)
-       ========================================== -->
-  <div id="view-projects" class="view-panel">
-    <div class="content-container">
+    <!-- SECTION 3: PROJECTS VIEW (Sentinel AI Suite) -->
+    <section id="projects" class="content-section">
       <div class="section-eyebrow">
         <i class="fa-solid fa-microchip"></i> Engineering Portfolio
       </div>
@@ -910,14 +947,10 @@
           </div>
         </div>
       </div>
-    </div>
-  </div>
+    </section>
 
-  <!-- ==========================================
-       TAB 4: SKILLS VIEW
-       ========================================== -->
-  <div id="view-skills" class="view-panel">
-    <div class="content-container">
+    <!-- SECTION 4: SKILLS VIEW -->
+    <section id="skills" class="content-section">
       <div class="section-eyebrow">
         <i class="fa-solid fa-code"></i> Technical Stack
       </div>
@@ -975,14 +1008,10 @@
           </div>
         </div>
       </div>
-    </div>
-  </div>
+    </section>
 
-  <!-- ==========================================
-       TAB 5: CONTACT VIEW
-       ========================================== -->
-  <div id="view-contact" class="view-panel">
-    <div class="content-container">
+    <!-- SECTION 5: CONTACT VIEW -->
+    <section id="contact" class="content-section">
       <div class="section-eyebrow">
         <i class="fa-solid fa-envelope"></i> Get In Touch
       </div>
@@ -991,59 +1020,122 @@
         Interested in cybersecurity consulting, AI engineering collaborations, or hiring for elite roles? Reach out directly.
       </p>
 
-      <div class="contact-grid">
-        <!-- Direct Links -->
+      <div class="grid-2">
         <div>
-          <a href="mailto:pushkarpatade10@gmail.com" class="contact-info-card">
-            <div class="contact-icon"><i class="fa-solid fa-paper-plane"></i></div>
+          <a href="mailto:pushkarpatade10@gmail.com" class="glass-card" style="display:flex; align-items:center; gap:16px; margin-bottom:16px; text-decoration:none; color:#fff;">
+            <div style="width:48px; height:48px; border-radius:12px; background:rgba(255,87,34,0.15); color:var(--accent-orange); display:flex; align-items:center; justify-content:center; font-size:1.3rem;">
+              <i class="fa-solid fa-paper-plane"></i>
+            </div>
             <div>
-              <div style="font-size:0.8rem; color:var(--text-muted); font-weight:600;">EMAIL</div>
+              <div style="font-size:0.8rem; color:var(--text-muted); font-weight:700;">EMAIL</div>
               <div style="font-weight:700;">pushkarpatade10@gmail.com</div>
             </div>
           </a>
 
-          <a href="https://github.com/Pushkarpatade" target="_blank" class="contact-info-card">
-            <div class="contact-icon"><i class="fa-brands fa-github"></i></div>
+          <a href="https://github.com/Pushkarpatade" target="_blank" class="glass-card" style="display:flex; align-items:center; gap:16px; margin-bottom:16px; text-decoration:none; color:#fff;">
+            <div style="width:48px; height:48px; border-radius:12px; background:rgba(255,87,34,0.15); color:var(--accent-orange); display:flex; align-items:center; justify-content:center; font-size:1.3rem;">
+              <i class="fa-brands fa-github"></i>
+            </div>
             <div>
-              <div style="font-size:0.8rem; color:var(--text-muted); font-weight:600;">GITHUB</div>
+              <div style="font-size:0.8rem; color:var(--text-muted); font-weight:700;">GITHUB</div>
               <div style="font-weight:700;">github.com/Pushkarpatade</div>
             </div>
           </a>
 
-          <a href="https://linkedin.com" target="_blank" class="contact-info-card">
-            <div class="contact-icon"><i class="fa-brands fa-linkedin-in"></i></div>
+          <a href="https://linkedin.com" target="_blank" class="glass-card" style="display:flex; align-items:center; gap:16px; text-decoration:none; color:#fff;">
+            <div style="width:48px; height:48px; border-radius:12px; background:rgba(255,87,34,0.15); color:var(--accent-orange); display:flex; align-items:center; justify-content:center; font-size:1.3rem;">
+              <i class="fa-brands fa-linkedin-in"></i>
+            </div>
             <div>
-              <div style="font-size:0.8rem; color:var(--text-muted); font-weight:600;">LINKEDIN</div>
+              <div style="font-size:0.8rem; color:var(--text-muted); font-weight:700;">LINKEDIN</div>
               <div style="font-weight:700;">Pushkar Patade</div>
             </div>
           </a>
         </div>
 
-        <!-- Quick Message Card -->
         <div class="glass-card">
           <h3 style="margin-bottom: 16px; font-weight: 700;">Quick Message</h3>
           <form onsubmit="handleContactSubmit(event)">
             <div style="margin-bottom: 14px;">
-              <input type="text" placeholder="Your Name" required style="width:100%; padding:12px 16px; background:rgba(255,255,255,0.05); border:1px solid var(--border-subtle); border-radius:10px; color:#fff; font-family:inherit; outline:none;" />
+              <input type="text" placeholder="Your Name" required style="width:100%; padding:14px 18px; background:rgba(255,255,255,0.05); border:1px solid var(--border-subtle); border-radius:12px; color:#fff; font-family:inherit; outline:none;" />
             </div>
             <div style="margin-bottom: 14px;">
-              <input type="email" placeholder="Your Email" required style="width:100%; padding:12px 16px; background:rgba(255,255,255,0.05); border:1px solid var(--border-subtle); border-radius:10px; color:#fff; font-family:inherit; outline:none;" />
+              <input type="email" placeholder="Your Email" required style="width:100%; padding:14px 18px; background:rgba(255,255,255,0.05); border:1px solid var(--border-subtle); border-radius:12px; color:#fff; font-family:inherit; outline:none;" />
             </div>
             <div style="margin-bottom: 18px;">
-              <textarea placeholder="Your Message" rows="4" required style="width:100%; padding:12px 16px; background:rgba(255,255,255,0.05); border:1px solid var(--border-subtle); border-radius:10px; color:#fff; font-family:inherit; outline:none; resize:none;"></textarea>
+              <textarea placeholder="Your Message" rows="4" required style="width:100%; padding:14px 18px; background:rgba(255,255,255,0.05); border:1px solid var(--border-subtle); border-radius:12px; color:#fff; font-family:inherit; outline:none; resize:none;"></textarea>
             </div>
-            <button type="submit" class="cta-button" style="width: 100%; justify-content: center;">
+            <button type="submit" class="cta-button" style="width:100%; justify-content:center;">
               Send Message
               <span class="btn-icon"><i class="fa-solid fa-arrow-right"></i></span>
             </button>
           </form>
         </div>
       </div>
-    </div>
+    </section>
+
+    <!-- ==========================================
+         SECTION 6: FOOTER (Exact Folioblox 4-Column Layout from Image 1)
+         ========================================== -->
+    <footer>
+      <div class="footer-container">
+        <div class="footer-top-row">
+          <!-- Col 1: Brand -->
+          <div class="footer-brand">
+            <h3>Pushkar Patade</h3>
+            <p>
+              Crafting autonomous AI agents, resilient zero-trust security architecture, and intelligent distributed systems that scale.
+            </p>
+          </div>
+
+          <!-- Col 2: Navigation -->
+          <div>
+            <div class="footer-col-title">Navigation</div>
+            <ul class="footer-links">
+              <li><a href="#home">Home</a></li>
+              <li><a href="#about">About</a></li>
+              <li><a href="#projects">Projects</a></li>
+              <li><a href="#skills">Skills</a></li>
+            </ul>
+          </div>
+
+          <!-- Col 3: Social -->
+          <div>
+            <div class="footer-col-title">Social</div>
+            <ul class="footer-links">
+              <li><a href="https://github.com/Pushkarpatade" target="_blank">GitHub</a></li>
+              <li><a href="https://linkedin.com" target="_blank">LinkedIn</a></li>
+              <li><a href="https://twitter.com" target="_blank">Twitter / X</a></li>
+              <li><a href="mailto:pushkarpatade10@gmail.com">Email</a></li>
+            </ul>
+          </div>
+
+          <!-- Col 4: Direct -->
+          <div>
+            <div class="footer-col-title">Direct</div>
+            <ul class="footer-links">
+              <li><a href="mailto:pushkarpatade10@gmail.com" style="color:#ffffff; font-weight:700;">pushkarpatade10@gmail.com</a></li>
+              <li style="color:var(--text-dim); margin-top:6px;">Pune, Maharashtra, India</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Footer Bottom Row -->
+        <div class="footer-bottom-row">
+          <div>
+            © 2026 Pushkar Patade. All rights reserved. • Powered by Sentinel AI
+          </div>
+          <a href="#home" class="back-to-top">
+            Back to top <i class="fa-solid fa-arrow-up"></i>
+          </a>
+        </div>
+      </div>
+    </footer>
+
   </div>
 
   <!-- ==========================================
-       CANVAS SCROLL ENGINE & TAB CONTROLLER
+       CANVAS SCROLL ENGINE & INTERACTIVE CONTROLLERS
        ========================================== -->
   <script>
     const TOTAL_FRAMES = 246;
@@ -1057,7 +1149,6 @@
     let currentFrame = 0;
     let targetFrame = 0;
     let lastRendered = -1;
-    let isHomeActive = true;
 
     function pad(n) {
       return String(n).padStart(3, '0');
@@ -1127,91 +1218,40 @@
       images.push(img);
     }
 
-    // Scroll progress mapping with smooth hero dissolve
+    // Continuous scroll progress mapping across entire page
     function onScroll() {
-      if (!isHomeActive) return;
       const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
       if (maxScroll <= 0) return;
       const progress = Math.max(0, Math.min(1, window.scrollY / maxScroll));
       targetFrame = progress * (TOTAL_FRAMES - 1);
 
-      // Dissolve hero text gracefully so the animation is 100% visible throughout the entire viewport
-      const heroOverlay = document.querySelector('.hero-overlay');
-      const scrollHint = document.querySelector('.scroll-hint');
-      if (heroOverlay) {
-        const opacity = Math.max(0, 1 - (window.scrollY / 450));
-        heroOverlay.style.opacity = opacity;
-        heroOverlay.style.transform = `translateY(${-window.scrollY * 0.35}px)`;
-        heroOverlay.style.pointerEvents = opacity < 0.1 ? 'none' : 'auto';
+      // Active Navbar link tracker
+      const sections = ['home', 'about', 'projects', 'skills', 'contact'];
+      let currentSection = 'home';
+      for (const id of sections) {
+        const el = document.getElementById(id);
+        if (el) {
+          const rect = el.getBoundingClientRect();
+          if (rect.top <= 160) {
+            currentSection = id;
+          }
+        }
       }
-      if (scrollHint) {
-        scrollHint.style.opacity = Math.max(0, 1 - (window.scrollY / 200));
-      }
+      document.querySelectorAll('.nav-tab-link').forEach(link => {
+        link.classList.toggle('active', link.getAttribute('href') === '#' + currentSection);
+      });
     }
     window.addEventListener('scroll', onScroll, { passive: true });
 
     // Snappy animation loop
     function loop() {
-      if (isHomeActive) {
-        currentFrame += (targetFrame - currentFrame) * 0.28;
-        const rounded = Math.round(currentFrame);
-        if (rounded !== lastRendered) {
-          render(rounded);
-          lastRendered = rounded;
-        }
+      currentFrame += (targetFrame - currentFrame) * 0.28;
+      const rounded = Math.round(currentFrame);
+      if (rounded !== lastRendered) {
+        render(rounded);
+        lastRendered = rounded;
       }
       requestAnimationFrame(loop);
-    }
-
-    // Tab Switching Controller (Home vs Content Views)
-    function switchTab(tabId) {
-      // Update nav buttons
-      document.querySelectorAll('.nav-tab-btn').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.tab === tabId);
-      });
-
-      // Update panels
-      document.querySelectorAll('.view-panel').forEach(panel => {
-        panel.classList.remove('active');
-      });
-
-      const targetPanel = document.getElementById('view-' + tabId);
-      if (targetPanel) {
-        targetPanel.classList.add('active');
-      }
-
-      // Manage Canvas Visibility & Viewport State
-      const canvasContainer = document.getElementById('canvas-container');
-      const heroOverlay = document.querySelector('.hero-overlay');
-      const scrollHint = document.querySelector('.scroll-hint');
-
-      if (tabId === 'home') {
-        isHomeActive = true;
-        canvasContainer.style.display = 'flex';
-        if (heroOverlay) {
-          heroOverlay.style.display = 'flex';
-          heroOverlay.style.opacity = '1';
-          heroOverlay.style.transform = 'translateY(0)';
-          heroOverlay.style.pointerEvents = 'auto';
-        }
-        if (scrollHint) {
-          scrollHint.style.display = 'flex';
-          scrollHint.style.opacity = '0.85';
-        }
-        document.body.style.height = '2800px';
-        window.scrollTo({ top: 0, behavior: 'instant' });
-        render(Math.round(currentFrame));
-      } else {
-        isHomeActive = false;
-        canvasContainer.style.display = 'none';
-        if (heroOverlay) heroOverlay.style.display = 'none';
-        if (scrollHint) scrollHint.style.display = 'none';
-        document.body.style.height = 'auto';
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
-
-      // Update URL Hash without reload
-      history.replaceState(null, null, '#' + tabId);
     }
 
     // Filter projects
@@ -1221,8 +1261,7 @@
 
       document.querySelectorAll('.project-card').forEach(card => {
         if (cat === 'all' || card.dataset.category === cat) {
-          card.style.display = 'flex';
-          card.style.flexDirection = 'column';
+          card.style.display = 'block';
         } else {
           card.style.display = 'none';
         }
@@ -1232,20 +1271,15 @@
     // Handle Contact Form
     function handleContactSubmit(e) {
       e.preventDefault();
-      alert('Thank you Pushkar has received your message and will respond promptly!');
+      alert('Thank you! Pushkar has received your message and will respond promptly.');
       e.target.reset();
     }
 
-    // Check Hash on Load
+    // Initialize immediately
     window.addEventListener('DOMContentLoaded', () => {
       resize();
       onScroll();
       requestAnimationFrame(loop);
-
-      const hash = window.location.hash.replace('#', '');
-      if (hash && ['home', 'about', 'projects', 'skills', 'contact'].includes(hash)) {
-        switchTab(hash);
-      }
     });
   </script>
 </body>
