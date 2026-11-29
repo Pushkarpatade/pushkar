@@ -19,7 +19,7 @@
     }
     body {
       width: 100%;
-      height: 4500px; /* Generous 4500px smooth scroll distance */
+      height: 2600px; /* Snappy, fast scroll distance */
       margin: 0;
       padding: 0;
       background-color: #0b0d11;
@@ -159,8 +159,8 @@
 
     // Smooth Lerp animation loop (interpolates frames smoothly at 60/120fps)
     function loop() {
-      // Lerp damping factor
-      currentFrame += (targetFrame - currentFrame) * 0.16;
+      // Faster, responsive Lerp damping factor
+      currentFrame += (targetFrame - currentFrame) * 0.28;
 
       const rounded = Math.round(currentFrame);
       if (rounded !== lastRendered) {
