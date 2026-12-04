@@ -3,29 +3,38 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pushkar Patade | Cybersecurity & AI Engineer — Sentinel AI</title>
-  
-  <!-- Modern Google Fonts: Plus Jakarta Sans -->
+  <title>Pushkar Patade | Cybersecurity &amp; AI Engineer — Sentinel AI</title>
+
+  <!-- Modern Google Fonts: Plus Jakarta Sans + JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
-  
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+
   <!-- FontAwesome Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 
   <style>
     :root {
       --bg-dark: #08090d;
-      --bg-card: rgba(13, 16, 25, 0.82);
-      --bg-card-hover: rgba(22, 27, 42, 0.94);
-      --border-subtle: rgba(255, 255, 255, 0.08);
-      --border-hover: rgba(255, 87, 34, 0.45);
+      --bg-card: rgba(13, 16, 25, 0.84);
+      --bg-card-hover: rgba(22, 27, 42, 0.95);
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --border-hover: rgba(255, 87, 34, 0.5);
       --accent-orange: #ff5722;
       --accent-orange-hover: #ff7043;
       --accent-cyan: #00e5ff;
       --text-white: #ffffff;
       --text-muted: #94a3b8;
       --text-dim: #64748b;
+    }
+
+    /* Portfolio V2 Dark Edition Overrides */
+    body.v2-mode {
+      --bg-dark: #040508;
+      --bg-card: rgba(8, 11, 18, 0.88);
+      --bg-card-hover: rgba(15, 20, 32, 0.96);
+      --border-subtle: rgba(255, 255, 255, 0.11);
+      --border-hover: rgba(255, 87, 34, 0.65);
     }
 
     * {
@@ -49,10 +58,13 @@
       font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
       overflow-x: hidden;
       -webkit-font-smoothing: antialiased;
+      transition: background-color 0.35s ease;
     }
 
     /* ========================================================
-       PINNED FULL-VIEWPORT CANVAS ENGINE (Always visible in bg)
+       PINNED FULL-VIEWPORT CANVAS ENGINE
+       V1 = 246 Light Crystal frames (frames/)
+       V2 = 269 Dark Cinematic frames (frames_v2/)
        ======================================================== */
     #canvas-container {
       position: fixed;
@@ -77,6 +89,10 @@
       filter: contrast(1.06) saturate(1.12) brightness(1.02);
     }
 
+    body.v2-mode canvas {
+      filter: contrast(1.08) saturate(1.08) brightness(1.02);
+    }
+
     /* Subtle edge-only vignette so center portrait & crystals stay vivid HD */
     #canvas-vignette {
       position: fixed;
@@ -87,10 +103,15 @@
       z-index: 1;
       pointer-events: none;
       background: radial-gradient(circle at 50% 48%, rgba(8, 9, 13, 0) 35%, rgba(8, 9, 13, 0.38) 100%);
+      transition: background 0.35s ease;
+    }
+
+    body.v2-mode #canvas-vignette {
+      background: radial-gradient(circle at 50% 48%, rgba(4, 5, 8, 0) 32%, rgba(4, 5, 8, 0.56) 100%);
     }
 
     /* ========================================================
-       FIXED TOP NAVIGATION (Exact Folioblox Navbar)
+       FIXED TOP NAVIGATION (Folioblox Header + V1/V2 Toggle)
        ======================================================== */
     header {
       position: fixed;
@@ -102,22 +123,24 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 48px;
+      padding: 0 42px;
       backdrop-filter: blur(20px);
       -webkit-backdrop-filter: blur(20px);
-      background: rgba(8, 9, 13, 0.65);
+      background: rgba(8, 9, 13, 0.68);
       border-bottom: 1px solid var(--border-subtle);
+      gap: 16px;
     }
 
     .brand-logo {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       text-decoration: none;
       color: var(--text-white);
       font-weight: 800;
-      font-size: 1.4rem;
+      font-size: 1.32rem;
       letter-spacing: -0.02em;
+      white-space: nowrap;
     }
 
     .brand-logo span {
@@ -127,7 +150,7 @@
     }
 
     .brand-badge {
-      font-size: 0.68rem;
+      font-size: 0.66rem;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.08em;
@@ -142,7 +165,7 @@
     .nav-tabs {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 4px;
       background: rgba(255, 255, 255, 0.05);
       padding: 5px 8px;
       border-radius: 999px;
@@ -153,14 +176,15 @@
       background: transparent;
       border: none;
       color: var(--text-muted);
-      font-size: 0.92rem;
+      font-size: 0.88rem;
       font-weight: 600;
-      padding: 8px 18px;
+      padding: 8px 15px;
       border-radius: 999px;
       text-decoration: none;
       cursor: pointer;
       transition: all 0.25s ease;
       display: inline-block;
+      white-space: nowrap;
     }
 
     .nav-tab-link:hover, .nav-tab-link.active {
@@ -169,20 +193,67 @@
       box-shadow: 0 4px 14px rgba(255, 255, 255, 0.18);
     }
 
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* V1 / V2 Edition Toggle Pill */
+    .edition-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: rgba(255, 87, 34, 0.14);
+      color: #ffffff;
+      border: 1px solid rgba(255, 87, 34, 0.45);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      white-space: nowrap;
+    }
+
+    .edition-toggle-btn:hover {
+      background: var(--accent-orange);
+      color: #ffffff;
+      box-shadow: 0 4px 18px rgba(255, 87, 34, 0.38);
+    }
+
+    .edition-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-orange);
+    }
+
+    body.v2-mode .edition-toggle-btn {
+      background: var(--accent-orange);
+      border-color: #ffffff;
+    }
+
+    body.v2-mode .edition-dot {
+      background: #ffffff;
+    }
+
     /* Pill Action Button */
     .cta-button {
       display: inline-flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       background: #ffffff;
       color: #000000;
-      padding: 6px 6px 6px 20px;
+      padding: 6px 6px 6px 18px;
       border-radius: 999px;
-      font-size: 0.92rem;
+      font-size: 0.88rem;
       font-weight: 700;
       text-decoration: none;
       transition: all 0.25s ease;
       cursor: pointer;
+      white-space: nowrap;
     }
 
     .cta-button:hover {
@@ -191,15 +262,15 @@
     }
 
     .cta-button .btn-icon {
-      width: 34px;
-      height: 34px;
+      width: 32px;
+      height: 32px;
       border-radius: 50%;
       background: var(--accent-orange);
       color: #ffffff;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 0.88rem;
+      font-size: 0.84rem;
       transition: transform 0.25s ease;
     }
 
@@ -208,7 +279,7 @@
     }
 
     /* ========================================================
-       CONTENT WRAPPER (Stacks on top of the pinned canvas)
+       CONTENT WRAPPER (Stacks on top of pinned canvas)
        ======================================================== */
     #app-content {
       position: relative;
@@ -216,7 +287,7 @@
       width: 100%;
     }
 
-    /* SECTION 1: HERO VIEW (Exact Folioblox editorial layout) */
+    /* SECTION 1: HERO VIEW (Exact Folioblox Editorial Layout) */
     .hero-section {
       position: relative;
       width: 100%;
@@ -235,9 +306,9 @@
       width: 100%;
     }
 
-    /* Left: Intro & Giant Bold Title */
     .hero-left {
-      max-width: 620px;
+      max-width: 520px;
+      width: 40%;
     }
 
     .hero-tag {
@@ -252,47 +323,45 @@
     }
 
     .hero-title {
-      font-size: clamp(3.2rem, 6.5vw, 6rem);
+      font-size: clamp(2.8rem, 4.8vw, 5.2rem);
       font-weight: 800;
-      line-height: 0.98;
+      line-height: 1.0;
       letter-spacing: -0.035em;
       color: #ffffff;
       text-transform: capitalize;
     }
 
-    /* Right: Tagline & Subtitle */
     .hero-right {
-      max-width: 460px;
+      max-width: 410px;
+      width: 34%;
       text-align: left;
-      padding-top: 10px;
-      background: rgba(8, 9, 13, 0.45);
-      padding: 24px;
-      border-radius: 18px;
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(8, 9, 13, 0.56);
+      padding: 24px 26px;
+      border-radius: 20px;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
     }
 
     .hero-right h2 {
-      font-size: clamp(1.4rem, 2.2vw, 2rem);
+      font-size: clamp(1.3rem, 1.9vw, 1.8rem);
       font-weight: 700;
       line-height: 1.25;
       color: #ffffff;
       letter-spacing: -0.02em;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
 
     .hero-right p {
-      font-size: 0.98rem;
+      font-size: 0.94rem;
       line-height: 1.6;
-      color: var(--text-muted);
+      color: #cbd5e1;
     }
 
-    /* Bottom Ticker Row */
     .hero-ticker-row {
       width: 100%;
-      border-top: 1px solid rgba(255, 255, 255, 0.12);
-      padding-top: 24px;
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+      padding-top: 22px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -300,11 +369,18 @@
       flex-wrap: wrap;
     }
 
+    .ticker-cluster {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      flex-wrap: wrap;
+    }
+
     .ticker-item {
       display: flex;
       align-items: center;
       gap: 10px;
-      font-size: 0.95rem;
+      font-size: 0.94rem;
       font-weight: 600;
       color: #ffffff;
     }
@@ -312,15 +388,29 @@
     .ticker-item .num {
       color: var(--accent-orange);
       font-weight: 800;
-      font-size: 0.92rem;
+      font-size: 0.9rem;
     }
 
-    /* Scroll indicator */
+    .frame-scrub-pill {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: #cbd5e1;
+      background: rgba(8, 9, 13, 0.65);
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      backdrop-filter: blur(10px);
+    }
+
     .scroll-indicator {
       display: flex;
       align-items: center;
       justify-content: center;
-      padding-bottom: 16px;
+      padding-bottom: 14px;
     }
 
     .scroll-pill {
@@ -328,8 +418,8 @@
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.1em;
-      color: var(--text-muted);
-      background: rgba(255, 255, 255, 0.08);
+      color: #e2e8f0;
+      background: rgba(8, 9, 13, 0.55);
       padding: 8px 18px;
       border-radius: 999px;
       border: 1px solid var(--border-subtle);
@@ -352,17 +442,18 @@
     }
 
     /* ========================================================
-       CONTENT SECTIONS (About, Projects, Skills, Contact)
+       CONTENT SECTIONS (About/Dossier, Projects, Lab, Skills, Contact)
        ======================================================== */
     .content-section {
-      padding: 120px 48px 80px 48px;
+      padding: 112px 48px 72px 48px;
       max-width: 1280px;
       margin: 0 auto;
+      scroll-margin-top: 96px;
     }
 
     .section-eyebrow {
       color: var(--accent-orange);
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.12em;
@@ -373,20 +464,90 @@
     }
 
     .section-heading {
-      font-size: clamp(2.4rem, 4.5vw, 4rem);
+      font-size: clamp(2.2rem, 4.2vw, 3.8rem);
       font-weight: 800;
-      line-height: 1.05;
+      line-height: 1.06;
       letter-spacing: -0.03em;
-      margin-bottom: 20px;
+      margin-bottom: 16px;
       color: #ffffff;
     }
 
     .section-desc {
-      font-size: 1.15rem;
-      color: var(--text-muted);
+      font-size: 1.1rem;
+      color: #cbd5e1;
       line-height: 1.65;
-      max-width: 720px;
-      margin-bottom: 48px;
+      max-width: 780px;
+      margin-bottom: 36px;
+    }
+
+    /* About Header Action Bar */
+    .about-top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 24px;
+      flex-wrap: wrap;
+      margin-bottom: 36px;
+      background: rgba(13, 16, 25, 0.84);
+      border: 1px solid var(--border-subtle);
+      border-radius: 24px;
+      padding: 32px;
+      backdrop-filter: blur(20px);
+    }
+
+    .about-top-bar .section-desc {
+      margin-bottom: 18px;
+    }
+
+    .about-action-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .btn-outline-glass {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      background: rgba(255, 255, 255, 0.06);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .btn-outline-glass:hover {
+      border-color: var(--accent-orange);
+      background: rgba(255, 87, 34, 0.16);
+      transform: translateY(-2px);
+    }
+
+    .btn-orange-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      background: var(--accent-orange);
+      color: #ffffff;
+      border: 1px solid var(--accent-orange);
+      padding: 10px 22px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .btn-orange-pill:hover {
+      background: var(--accent-orange-hover);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 22px rgba(255, 87, 34, 0.35);
     }
 
     /* Glass Cards */
@@ -394,7 +555,7 @@
       background: var(--bg-card);
       border: 1px solid var(--border-subtle);
       border-radius: 22px;
-      padding: 34px;
+      padding: 32px;
       backdrop-filter: blur(20px);
       -webkit-backdrop-filter: blur(20px);
       transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
@@ -411,34 +572,36 @@
     .grid-2 {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
-      gap: 28px;
+      gap: 26px;
+      margin-bottom: 26px;
     }
 
     .grid-3 {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-      gap: 24px;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 22px;
+      margin-bottom: 26px;
     }
 
     /* Stats Bar */
     .stats-bar {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 20px;
-      margin-bottom: 48px;
+      gap: 18px;
+      margin-bottom: 32px;
     }
 
     .stat-box {
       background: rgba(13, 16, 25, 0.85);
       border: 1px solid var(--border-subtle);
       border-radius: 18px;
-      padding: 26px;
+      padding: 24px;
       text-align: center;
       backdrop-filter: blur(14px);
     }
 
     .stat-number {
-      font-size: 2.8rem;
+      font-size: 2.5rem;
       font-weight: 800;
       color: var(--accent-orange);
       line-height: 1;
@@ -447,16 +610,76 @@
     }
 
     .stat-label {
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       color: var(--text-muted);
       font-weight: 600;
+    }
+
+    /* Education & Experience Timeline Items */
+    .timeline-item {
+      border-left: 2px solid rgba(255, 87, 34, 0.45);
+      padding-left: 18px;
+      margin-bottom: 22px;
+    }
+
+    .timeline-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .timeline-meta {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--accent-orange);
+      margin-bottom: 4px;
+    }
+
+    .timeline-title {
+      font-size: 1.12rem;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 4px;
+    }
+
+    .timeline-sub {
+      font-size: 0.92rem;
+      color: #cbd5e1;
+      line-height: 1.55;
+    }
+
+    /* Certificate & Hackathon Glimpse Gallery */
+    .glimpse-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-top: 18px;
+    }
+
+    .glimpse-card {
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--border-subtle);
+      background: rgba(8, 9, 13, 0.7);
+      transition: transform 0.25s ease, border-color 0.25s ease;
+    }
+
+    .glimpse-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--accent-orange);
+    }
+
+    .glimpse-card img {
+      width: 100%;
+      height: 165px;
+      object-fit: cover;
+      display: block;
     }
 
     /* Filter Bar */
     .filter-bar {
       display: flex;
       gap: 10px;
-      margin-bottom: 36px;
+      margin-bottom: 32px;
       flex-wrap: wrap;
     }
 
@@ -493,18 +716,18 @@
     }
 
     .project-title {
-      font-size: 1.5rem;
+      font-size: 1.42rem;
       font-weight: 700;
       letter-spacing: -0.02em;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
       color: #ffffff;
     }
 
     .project-desc {
-      font-size: 0.96rem;
-      color: var(--text-muted);
+      font-size: 0.95rem;
+      color: #cbd5e1;
       line-height: 1.6;
-      margin-bottom: 22px;
+      margin-bottom: 20px;
     }
 
     .tag-cluster {
@@ -521,6 +744,114 @@
       border: 1px solid rgba(255, 255, 255, 0.08);
       padding: 4px 10px;
       border-radius: 6px;
+    }
+
+    /* ========================================================
+       CODING + CONCEPT LEARNING LAB (Merged from Portfolio V2)
+       ======================================================== */
+    .lab-container {
+      background: rgba(10, 13, 20, 0.88);
+      border: 1px solid var(--border-subtle);
+      border-radius: 24px;
+      padding: 32px;
+      backdrop-filter: blur(24px);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+    }
+
+    .lab-tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+
+    .lab-tab-btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 10px 18px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .lab-tab-btn:hover, .lab-tab-btn.active {
+      background: var(--accent-orange);
+      color: #ffffff;
+      border-color: var(--accent-orange);
+    }
+
+    .lab-display-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 26px;
+      align-items: stretch;
+    }
+
+    .code-terminal-box {
+      background: #030407;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+      padding: 20px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.84rem;
+      line-height: 1.6;
+      overflow-x: auto;
+    }
+
+    .code-terminal-box pre {
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .code-terminal-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .dot-red { width: 10px; height: 10px; border-radius: 50%; background: #ff5f56; }
+    .dot-yellow { width: 10px; height: 10px; border-radius: 50%; background: #ffbd2e; }
+    .dot-green { width: 10px; height: 10px; border-radius: 50%; background: #27c93f; }
+
+    .concept-explanation-box {
+      background: rgba(13, 16, 25, 0.8);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 26px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .concept-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--accent-orange);
+      margin-bottom: 10px;
+    }
+
+    .concept-title {
+      font-size: 1.38rem;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 12px;
+      letter-spacing: -0.02em;
+    }
+
+    .concept-desc {
+      font-size: 0.95rem;
+      line-height: 1.65;
+      color: #cbd5e1;
     }
 
     /* Skills meter */
@@ -564,13 +895,11 @@
       border-radius: 999px;
     }
 
-    /* ========================================================
-       SECTION: FOOTER (Exact Folioblox 4-Column Footer from Image 1)
-       ======================================================== */
+    /* Footer */
     footer {
       width: 100%;
       border-top: 1px solid rgba(255, 255, 255, 0.1);
-      background: rgba(8, 9, 13, 0.92);
+      background: rgba(8, 9, 13, 0.94);
       backdrop-filter: blur(24px);
       padding: 72px 48px 36px 48px;
       position: relative;
@@ -658,406 +987,601 @@
       color: var(--accent-orange);
     }
 
-    /* Responsive */
-    @media (max-width: 992px) {
+    /* Responsive (Keep ALL nav tabs + About visible & keep Pushkar's face clear!) */
+    @media (max-width: 1180px) {
       header {
-        padding: 0 24px;
+        height: auto;
+        padding: 10px 18px;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .brand-logo {
+        font-size: 1.05rem;
+      }
+      .brand-badge {
+        font-size: 0.6rem;
+        padding: 2px 7px;
+      }
+      .header-actions {
+        margin-left: auto;
+        gap: 6px;
+      }
+      .edition-toggle-btn {
+        padding: 6px 10px;
+        font-size: 0.7rem;
+      }
+      .cta-button {
+        padding: 4px 4px 4px 12px;
+        font-size: 0.78rem;
+        gap: 8px;
+      }
+      .cta-button .btn-icon {
+        width: 26px;
+        height: 26px;
+        font-size: 0.74rem;
       }
       .nav-tabs {
-        display: none;
+        order: 3;
+        width: 100%;
+        justify-content: center;
+        overflow-x: auto;
+        padding: 4px 6px;
       }
+      .nav-tab-link {
+        font-size: 0.78rem;
+        padding: 6px 11px;
+      }
+      .content-section {
+        scroll-margin-top: 116px;
+      }
+    }
+
+    @media (max-width: 960px) {
       .hero-section {
-        padding: 100px 24px 24px 24px;
+        padding: 122px 20px 24px 20px;
       }
       .hero-main-row {
         flex-direction: column;
-        gap: 24px;
+        justify-content: space-between;
+        flex: 1;
+        margin-top: 6px;
+        gap: 16px;
       }
-      .hero-right {
+      .hero-left {
+        width: 100%;
         max-width: 100%;
       }
-      .hero-ticker-row {
-        display: none;
+      .hero-title {
+        font-size: clamp(2.1rem, 6.2vw, 3.1rem);
       }
-      .content-section {
-        padding: 80px 24px;
+      .hero-right {
+        width: 100%;
+        max-width: 100%;
+        margin-top: auto;
+        margin-bottom: 12px;
+        padding: 16px 18px;
+        background: rgba(8, 9, 13, 0.76);
       }
-      .footer-top-row {
-        grid-template-columns: 1fr 1fr;
-        gap: 32px;
+      .hero-right h2 {
+        font-size: 1.15rem;
       }
+      .hero-right p {
+        font-size: 0.84rem;
+      }
+      .lab-display-grid { grid-template-columns: 1fr; }
+      .content-section { padding: 90px 20px 56px 20px; }
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .footer-top-row { grid-template-columns: 1fr 1fr; gap: 28px; }
     }
   </style>
 </head>
 <body>
 
-  <!-- GPU Ultra-HD Sharpening Filter -->
-  <svg style="position:absolute;width:0;height:0;pointer-events:none" aria-hidden="true">
-    <defs>
-      <filter id="uhd-sharpen" color-interpolation-filters="sRGB">
-        <feConvolveMatrix order="3" kernelMatrix="0 -0.16 0 -0.16 1.64 -0.16 0 -0.16 0" preserveAlpha="true" />
-      </filter>
-    </defs>
-  </svg>
-
-  <!-- ==========================================
-       FULL-SCREEN PINNED CANVAS ENGINE
-       (Fixed to viewport at all times - scrubs seamlessly through 246 Ultra-HD frames)
-       ========================================== -->
+  <!-- PINNED FULL-SCREEN CANVAS ENGINE (V1 Light Crystal <-> V2 Dark Cinematic) -->
   <div id="canvas-container">
     <canvas id="animation-canvas"></canvas>
   </div>
-  
-  <!-- Subtle ambient radial vignette -->
   <div id="canvas-vignette"></div>
 
-  <!-- ==========================================
-       TOP FIXED NAVIGATION BAR (Folioblox Header)
-       ========================================== -->
+  <!-- TOP FIXED NAVIGATION BAR (Normal Look Preserved + Seamless V2 Switch) -->
   <header>
-    <!-- Brand Logo -->
-    <a href="#home" class="brand-logo">
+    <a href="#home" class="brand-logo" onclick="setPortfolioEdition('v1')">
       <span>PUSHKAR PATADE</span>
-      <span class="brand-badge">Sentinel AI</span>
+      <span class="brand-badge" id="edition-badge">Sentinel AI</span>
     </a>
 
-    <!-- Center Navigation Tabs -->
     <nav class="nav-tabs">
-      <a href="#home" class="nav-tab-link active">Home</a>
-      <a href="#about" class="nav-tab-link">About</a>
+      <a href="#home" class="nav-tab-link active" onclick="setPortfolioEdition('v1')">Home</a>
+      <a href="#about" class="nav-tab-link" onclick="openAboutPortfolio2()">About</a>
       <a href="#projects" class="nav-tab-link">Projects</a>
+      <a href="#lab" class="nav-tab-link">Code &amp; Learn</a>
       <a href="#skills" class="nav-tab-link">Skills</a>
       <a href="#contact" class="nav-tab-link">Contact</a>
     </nav>
 
-    <!-- Pill Action Button -->
-    <a href="#contact" class="cta-button">
-      Get in touch
-      <span class="btn-icon">
-        <i class="fa-solid fa-arrow-right"></i>
-      </span>
-    </a>
+    <div class="header-actions">
+      <button type="button" class="edition-toggle-btn" id="edition-toggle-btn" onclick="togglePortfolioEdition()">
+        <span class="edition-dot"></span>
+        <span id="edition-toggle-label">Portfolio V2 (Dark)</span>
+      </button>
+
+      <a href="#contact" class="cta-button">
+        Get in touch
+        <span class="btn-icon"><i class="fa-solid fa-arrow-right"></i></span>
+      </a>
+    </div>
   </header>
 
-  <!-- ==========================================
-       APP CONTENT (Flows naturally over canvas)
-       ========================================== -->
+  <!-- APP CONTENT -->
   <div id="app-content">
 
-    <!-- SECTION 1: HERO VIEW (Folioblox Typography & Layout) -->
+    <!-- SECTION 1: HERO VIEW (Exact Portfolio #1 Normal Look) -->
     <section id="home" class="hero-section">
-      <!-- 2-Column Main Row -->
       <div class="hero-main-row">
-        <!-- Left: Big Title -->
         <div class="hero-left">
           <div class="hero-tag">
             <i class="fa-solid fa-sparkles"></i> Hey, I'm Pushkar
           </div>
           <h1 class="hero-title">
             Cybersecurity<br/>
-            & AI Engineer
+            &amp; AI Engineer
           </h1>
         </div>
 
-        <!-- Right: Tagline & Subtitle -->
         <div class="hero-right">
           <h2>Securing intelligence against tomorrow's threats.</h2>
           <p>
-            B.Tech CSE (Cybersecurity) @ MIT ADT University • CTF Winner • Architect of Sentinel AI. 
-            From autonomous AI agents to offensive security architecture, I engineer systems that detect, defend, and adapt.
+            B.Tech CSE (Cybersecurity) @ MIT ADT University, Pune (CGPA: 7.28) • SIH '25 &amp; CTF Engineer • Architect of Sentinel AI &amp; BharatAgentic.
           </p>
         </div>
       </div>
 
-      <!-- Scroll prompt -->
       <div class="scroll-indicator">
-        <a href="#about" class="scroll-pill">
+        <a href="#about" class="scroll-pill" onclick="openAboutPortfolio2()">
           <i class="fa-solid fa-chevron-down"></i>
-          <span>Scroll to explore</span>
+          <span>Scroll or click About for Full Bio &amp; V2 Mode</span>
         </a>
       </div>
 
-      <!-- Bottom Ticker Tags with Orange Numbers -->
       <div class="hero-ticker-row">
-        <div class="ticker-item">
-          <span class="num">#01</span> Offensive Security
+        <div class="ticker-cluster">
+          <div class="ticker-item"><span class="num">#01</span> Offensive Security</div>
+          <div class="ticker-item"><span class="num">#02</span> Autonomous AI Agents</div>
+          <div class="ticker-item"><span class="num">#03</span> Threat Intelligence</div>
+          <div class="ticker-item"><span class="num">#04</span> Full-Stack MERN</div>
         </div>
-        <div class="ticker-item">
-          <span class="num">#02</span> Autonomous AI Agents
-        </div>
-        <div class="ticker-item">
-          <span class="num">#03</span> Threat Intelligence
-        </div>
-        <div class="ticker-item">
-          <span class="num">#04</span> Full-Stack Systems
+        <div class="frame-scrub-pill">
+          <span id="edition-frame-name">V1 CRYSTAL</span> • FRAME <span id="frame-counter-val">001</span> / <span id="frame-total-val">246</span>
         </div>
       </div>
     </section>
 
-    <!-- SECTION 2: ABOUT VIEW -->
+    <!-- SECTION 2: ABOUT / PORTFOLIO 2 PERSONAL DOSSIER -->
     <section id="about" class="content-section">
-      <div class="section-eyebrow">
-        <i class="fa-solid fa-user-shield"></i> Who I Am
+      <div class="about-top-bar">
+        <div style="flex: 1; min-width: 280px;">
+          <div class="section-eyebrow">
+            <i class="fa-solid fa-user-shield"></i> About Me • Personal Dossier &amp; Portfolio V2
+          </div>
+          <h2 class="section-heading">Pushkar Patade</h2>
+          <p class="section-desc">
+            B.Tech CSE (Cybersecurity) student at MIT ADT University, Pune with hands-on experience in MERN stack engineering, machine learning, and security tooling (Burp Suite, Nmap, Wireshark). Google Cybersecurity Professional Certificate holder, co-author of a Zero-Trust research paper, and builder of multi-agent AI &amp; computer-vision prototypes for national hackathons.
+          </p>
+          <div class="about-action-row">
+            <button type="button" class="btn-orange-pill" id="about-v2-switch-btn" onclick="togglePortfolioEdition()">
+              <i class="fa-solid fa-moon"></i>
+              <span id="about-v2-switch-text">Switch to Portfolio 2 (Dark Cinematic)</span>
+            </button>
+            <a href="Pushkar_Patade_Resume.pdf" target="_blank" class="btn-outline-glass">
+              <i class="fa-solid fa-file-pdf"></i> View Resume (PDF)
+            </a>
+            <a href="assets/certificates/Pushkar_Patade_Research_Paper_Certificate.pdf" target="_blank" class="btn-outline-glass">
+              <i class="fa-solid fa-award"></i> Research Paper Certificate
+            </a>
+          </div>
+        </div>
       </div>
-      <h2 class="section-heading">Pushkar Patade</h2>
-      <p class="section-desc">
-        Cybersecurity specialist and AI engineer based in Pune, India. Passionate about architecting zero-trust networks, reverse-engineering exploits, and building state-of-the-art agentic AI systems.
-      </p>
 
-      <!-- Stats Bar -->
+      <!-- Quick Stats Bar -->
       <div class="stats-bar">
         <div class="stat-box">
           <div class="stat-number">7.28</div>
-          <div class="stat-label">B.Tech CGPA @ MIT ADT</div>
+          <div class="stat-label">B.Tech CGPA @ MIT ADT Pune</div>
         </div>
         <div class="stat-box">
-          <div class="stat-number">6+</div>
-          <div class="stat-label">Core Production AI Projects</div>
+          <div class="stat-number">2</div>
+          <div class="stat-label">Tech Internships (ML &amp; MERN)</div>
         </div>
         <div class="stat-box">
           <div class="stat-number">SIH '25</div>
-          <div class="stat-label">Smart India Hackathon Finalist</div>
+          <div class="stat-label">Smart India Hackathon Vision AI</div>
         </div>
         <div class="stat-box">
-          <div class="stat-number">100%</div>
-          <div class="stat-label">Offensive CTF Flag Capture</div>
+          <div class="stat-number">6 Yrs</div>
+          <div class="stat-label">Art of Living Meditation Discipline</div>
         </div>
       </div>
 
+      <!-- Education & Work Experience -->
       <div class="grid-2">
         <div class="glass-card">
-          <div class="section-eyebrow"><i class="fa-solid fa-graduation-cap"></i> Education</div>
-          <h3 class="project-title">B.Tech in Computer Science & Engineering (Cybersecurity)</h3>
-          <p class="project-desc">
-            <strong>MIT Art, Design and Technology University, Pune</strong> (2022 — 2026)<br/>
-            Current CGPA: <strong>7.28 / 10.0</strong>.<br/>
-            Core Focus: Cryptography, Network Security, Machine Learning, Operating Systems Internals, Cloud Security, Ethical Hacking & Digital Forensics.
+          <div class="section-eyebrow"><i class="fa-solid fa-graduation-cap"></i> Education History</div>
+          <h3 class="project-title" style="margin-bottom: 18px;">Where I Studied</h3>
+
+          <div class="timeline-item">
+            <div class="timeline-meta">2022 — 2026 • CGPA: 7.28 / 10</div>
+            <div class="timeline-title">MIT Art, Design &amp; Technology University, Pune</div>
+            <div class="timeline-sub">
+              B.Tech in Computer Science &amp; Engineering (Cybersecurity). Core focus on Zero-Trust Architecture, Cryptography, Network Security, Machine Learning, OS Internals &amp; Digital Forensics.
+            </div>
+          </div>
+
+          <div class="timeline-item">
+            <div class="timeline-meta">SENIOR SECONDARY • CLASS XII (CBSE)</div>
+            <div class="timeline-title">Modern English School, Belhe</div>
+            <div class="timeline-sub">
+              Completed Higher Secondary CBSE curriculum with strong foundation in Science, Mathematics &amp; Computing.
+            </div>
+          </div>
+
+          <div class="timeline-item">
+            <div class="timeline-meta">SECONDARY • CLASS X (CBSE)</div>
+            <div class="timeline-title">Kukadi Valley Public School (KVPS), Yadgaon</div>
+            <div class="timeline-sub">
+              Completed Secondary CBSE schooling, building analytical fundamentals and early technical curiosity.
+            </div>
+          </div>
+        </div>
+
+        <div class="glass-card">
+          <div class="section-eyebrow"><i class="fa-solid fa-briefcase"></i> Experience &amp; Research</div>
+          <h3 class="project-title" style="margin-bottom: 18px;">Internships &amp; Publications</h3>
+
+          <div class="timeline-item">
+            <div class="timeline-meta">JUL 2025 — SEP 2025 • INTERNSHIP</div>
+            <div class="timeline-title">Machine Learning Intern — Alpha Innovation</div>
+            <div class="timeline-sub">
+              Built and tested machine learning models, optimizing data-processing workflows and predictive inference performance.
+            </div>
+          </div>
+
+          <div class="timeline-item">
+            <div class="timeline-meta">JUN 2025 — JUL 2025 • INTERNSHIP</div>
+            <div class="timeline-title">MERN Stack Intern — Vidhyashala (upGrad)</div>
+            <div class="timeline-sub">
+              Developed and maintained production full-stack web applications using MongoDB, Express.js, React, and Node.js.
+            </div>
+          </div>
+
+          <div class="timeline-item">
+            <div class="timeline-meta">CO-AUTHORED TECHNICAL PAPER • IJCRT</div>
+            <div class="timeline-title">AI-Driven Zero-Trust Identity Risk &amp; Adaptive Access Engine</div>
+            <div class="timeline-sub">
+              Built with FastAPI, Random Forest &amp; Isolation Forest alongside literature review on Zero-Trust, IAM, SIEM &amp; OCSF.
+              <a href="assets/certificates/Pushkar_Patade_Research_Paper_Certificate.pdf" target="_blank" style="color:var(--accent-orange); font-weight:700; text-decoration:none; margin-left:6px;">View Certificate &rarr;</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Certifications, Hackathons & Personal Discipline -->
+      <div class="grid-3">
+        <div class="glass-card">
+          <div class="section-eyebrow"><i class="fa-solid fa-certificate"></i> Certifications</div>
+          <h3 class="project-title">Verified Credentials</h3>
+          <p class="project-desc" style="margin-bottom: 12px;">
+            <strong>• Google Cybersecurity Professional Certificate</strong><br/>
+            <span style="color:var(--text-muted); font-size:0.86rem;">Google • Sept 2026</span>
+          </p>
+          <p class="project-desc" style="margin-bottom: 0;">
+            <strong>• Python for Cybersecurity Specialization</strong><br/>
+            <span style="color:var(--text-muted); font-size:0.86rem;">Infosec • Feb 2025</span>
           </p>
         </div>
 
         <div class="glass-card">
-          <div class="section-eyebrow"><i class="fa-solid fa-shield-halved"></i> Engineering Philosophy</div>
-          <h3 class="project-title">Defensive Autonomy & Zero-Trust</h3>
-          <p class="project-desc">
-            Modern cybersecurity cannot rely on static rules. I combine multi-agent LLM systems with live kernel telemetry to create self-healing, adaptive defensive perimeters that proactively mitigate zero-day threats.
+          <div class="section-eyebrow"><i class="fa-solid fa-trophy"></i> Hackathons &amp; CTFs</div>
+          <h3 class="project-title">National Competitions</h3>
+          <p class="project-desc" style="margin-bottom: 10px;">
+            <strong>• Smart India Hackathon (SIH '25):</strong> Multi-product automated retail vision checkout (<a href="assets/hackathon/SIH_2025_Vision_Auto_Billing_ThunderForge.pdf" target="_blank" style="color:var(--accent-orange);">SIH Deck PDF</a>).
           </p>
+          <p class="project-desc" style="margin-bottom: 0;">
+            <strong>• Ciphathon '26 (MIT WPU Pune):</strong> 24-hr national cybersecurity hackathon &amp; CTF • <strong>Breaking Enigma &amp; OFFGRID 1.0</strong> rapid prototyping.
+          </p>
+        </div>
+
+        <div class="glass-card">
+          <div class="section-eyebrow"><i class="fa-solid fa-om"></i> Mindset &amp; Discipline</div>
+          <h3 class="project-title">Art of Living (6 Years)</h3>
+          <p class="project-desc" style="margin-bottom: 0;">
+            Regular practitioner of <strong>Sudarshan Kriya</strong> and <strong>Sahaj Samadhi</strong> meditation—cultivating laser focus, emotional poise, and calm execution under high-pressure hackathons, team leadership, and incident defense.
+          </p>
+        </div>
+      </div>
+
+      <!-- Hackathon Glimpses & IJCRT Certificate Gallery -->
+      <div class="glass-card">
+        <div class="section-eyebrow"><i class="fa-solid fa-images"></i> Proof &amp; Moments</div>
+        <h3 class="project-title">Hackathon Glimpses &amp; Research Certificate</h3>
+        <div class="glimpse-grid">
+          <a href="assets/certificates/ijcrt_research_certificate.png" target="_blank" class="glimpse-card">
+            <img src="assets/certificates/ijcrt_research_certificate.png" alt="IJCRT Research Paper Certificate" />
+          </a>
+          <a href="assets/hackathon/hackathon_glimpse_1.jpg" target="_blank" class="glimpse-card">
+            <img src="assets/hackathon/hackathon_glimpse_1.jpg" alt="Hackathon Glimpse 1" />
+          </a>
+          <a href="assets/hackathon/hackathon_glimpse_2.jpg" target="_blank" class="glimpse-card">
+            <img src="assets/hackathon/hackathon_glimpse_2.jpg" alt="Hackathon Glimpse 2" />
+          </a>
+          <a href="assets/hackathon/hackathon_glimpse_3.jpg" target="_blank" class="glimpse-card">
+            <img src="assets/hackathon/hackathon_glimpse_3.jpg" alt="Hackathon Glimpse 3" />
+          </a>
         </div>
       </div>
     </section>
 
-    <!-- SECTION 3: PROJECTS VIEW (Sentinel AI Suite) -->
+    <!-- SECTION 3: PROJECTS VIEW -->
     <section id="projects" class="content-section">
       <div class="section-eyebrow">
         <i class="fa-solid fa-microchip"></i> Engineering Portfolio
       </div>
       <h2 class="section-heading">Featured Projects</h2>
       <p class="section-desc">
-        Real-world AI platforms, autonomous security agents, and defensive architecture built and tested under high-concurrency benchmarks.
+        Real-world AI agents, national hackathon vision prototypes, zero-trust security engines, and production MERN platforms.
       </p>
 
-      <!-- Filter Buttons -->
       <div class="filter-bar">
         <button class="filter-btn active" onclick="filterProjects('all', this)">All Projects</button>
-        <button class="filter-btn" onclick="filterProjects('ai', this)">AI Agents</button>
+        <button class="filter-btn" onclick="filterProjects('ai', this)">AI Agents &amp; CV</button>
         <button class="filter-btn" onclick="filterProjects('security', this)">Cybersecurity</button>
         <button class="filter-btn" onclick="filterProjects('fullstack', this)">Full-Stack</button>
       </div>
 
-      <!-- Project Cards Grid -->
       <div class="grid-2" id="projects-grid">
-        <!-- Project 1: BharatAgentic / Sentinel AI -->
         <div class="glass-card project-card" data-category="ai">
           <span class="project-badge">Autonomous Multi-Agent AI</span>
-          <h3 class="project-title">BharatAgentic & Sentinel AI Framework</h3>
+          <h3 class="project-title">BharatAgentic MSME Navigator &amp; Sentinel AI</h3>
           <p class="project-desc">
-            Autonomous Indic multi-agent framework tailored for localized workflow automation. Coordinates stateful tool invocation, dynamic task scheduling, and real-time self-correcting validation.
+            AI agent architecture for MSME scheme eligibility, localized compliance automation, stateful tool invocation, and dynamic self-correcting verification using Groq, Qdrant &amp; Streamlit.
           </p>
           <div class="tag-cluster">
             <span class="tech-tag">Python</span>
+            <span class="tech-tag">Groq</span>
+            <span class="tech-tag">Qdrant</span>
             <span class="tech-tag">LangGraph</span>
-            <span class="tech-tag">FastAPI</span>
-            <span class="tech-tag">Vector DB</span>
-            <span class="tech-tag">Zero-Trust</span>
+            <span class="tech-tag">Streamlit</span>
           </div>
         </div>
 
-        <!-- Project 2: VisionCheckout AI -->
         <div class="glass-card project-card" data-category="ai">
           <span class="project-badge">SIH 2025 National Project</span>
-          <h3 class="project-title">VisionCheckout AI</h3>
+          <h3 class="project-title">VisionCheckout AI (Multi-Product Detection)</h3>
           <p class="project-desc">
-            Edge-accelerated automated retail visual checkout with real-time multi-object computer vision, barcode verification, and biometric tamper prevention algorithms.
+            Engineered an OpenCV &amp; YOLOv8 multi-product computer vision model that replaces manual barcode scanning with real-time edge visual checkout and tamper prevention.
           </p>
           <div class="tag-cluster">
-            <span class="tech-tag">YOLOv8</span>
             <span class="tech-tag">OpenCV</span>
+            <span class="tech-tag">YOLOv8</span>
             <span class="tech-tag">PyTorch</span>
-            <span class="tech-tag">Edge Computing</span>
+            <span class="tech-tag">Edge AI</span>
           </div>
         </div>
 
-        <!-- Project 3: Zero-Trust Identity Risk Engine -->
         <div class="glass-card project-card" data-category="security">
-          <span class="project-badge">Offensive & Defensive Security</span>
-          <h3 class="project-title">Zero-Trust Identity Risk Engine</h3>
+          <span class="project-badge">Co-Authored Research Paper</span>
+          <h3 class="project-title">AI-Driven Zero-Trust Identity Risk Engine</h3>
           <p class="project-desc">
-            Behavioral anomaly detection system calculating continuous dynamic trust scores using login telemetry, device fingerprinting, and automated revocation webhooks.
+            Adaptive access &amp; behavioral anomaly detection engine combining FastAPI, Random Forest, and Isolation Forest models to score risk telemetry and revoke suspicious sessions in real time.
           </p>
           <div class="tag-cluster">
-            <span class="tech-tag">Cybersecurity</span>
-            <span class="tech-tag">OAuth 2.0 / OIDC</span>
-            <span class="tech-tag">Redis</span>
-            <span class="tech-tag">Docker</span>
+            <span class="tech-tag">FastAPI</span>
+            <span class="tech-tag">Random Forest</span>
+            <span class="tech-tag">Isolation Forest</span>
+            <span class="tech-tag">Zero-Trust IAM</span>
           </div>
         </div>
 
-        <!-- Project 4: TravelPilot -->
         <div class="glass-card project-card" data-category="ai">
           <span class="project-badge">Autonomous Travel Agent</span>
           <h3 class="project-title">TravelPilot Multi-Agent Orchestrator</h3>
           <p class="project-desc">
-            Autonomous trip planning platform coordinating itinerary generation, live weather API telemetry, pricing arbitrage, and interactive visual mapping.
+            Autonomous trip-planning agent engineered with LangGraph, LangChain, and Gemini to handle live itinerary planning, disruption recovery, and interactive route telemetry.
           </p>
           <div class="tag-cluster">
+            <span class="tech-tag">LangGraph</span>
+            <span class="tech-tag">LangChain</span>
+            <span class="tech-tag">Gemini</span>
+            <span class="tech-tag">React</span>
+          </div>
+        </div>
+
+        <div class="glass-card project-card" data-category="security">
+          <span class="project-badge">Threat Intel &amp; SIEM</span>
+          <h3 class="project-title">Autonomous SOC &amp; OCSF Telemetry Pipeline</h3>
+          <p class="project-desc">
+            Security operations dashboard and VirusTotal / Suricata / OCSF log analysis pipeline delivering automated threat modeling and standardized incident response actions.
+          </p>
+          <div class="tag-cluster">
+            <span class="tech-tag">SIEM</span>
+            <span class="tech-tag">OCSF</span>
+            <span class="tech-tag">VirusTotal API</span>
+            <span class="tech-tag">Python</span>
+          </div>
+        </div>
+
+        <div class="glass-card project-card" data-category="fullstack">
+          <span class="project-badge">Production Web Engineering</span>
+          <h3 class="project-title">MERN Stack Web Applications (upGrad)</h3>
+          <p class="project-desc">
+            Full-stack distributed web applications built with MongoDB, Express.js, React, Node.js, PostgreSQL, REST APIs, and cryptographic token validation.
+          </p>
+          <div class="tag-cluster">
+            <span class="tech-tag">MongoDB</span>
+            <span class="tech-tag">Express.js</span>
             <span class="tech-tag">React</span>
             <span class="tech-tag">Node.js</span>
-            <span class="tech-tag">LLM Agents</span>
-            <span class="tech-tag">Leaflet</span>
-          </div>
-        </div>
-
-        <!-- Project 5: Autonomous SOC Analyst -->
-        <div class="glass-card project-card" data-category="security">
-          <span class="project-badge">Threat Intel & SIEM</span>
-          <h3 class="project-title">Autonomous SOC Analyst</h3>
-          <p class="project-desc">
-            Continuous log ingestion pipeline analyzing Suricata & Wazuh alerts with fine-tuned LLM reasoning to output standardized MITRE ATT&CK incident response actions.
-          </p>
-          <div class="tag-cluster">
-            <span class="tech-tag">MITRE ATT&CK</span>
-            <span class="tech-tag">Python</span>
-            <span class="tech-tag">Elasticsearch</span>
-            <span class="tech-tag">Log Forensics</span>
-          </div>
-        </div>
-
-        <!-- Project 6: Enterprise MERN Suite -->
-        <div class="glass-card project-card" data-category="fullstack">
-          <span class="project-badge">High Concurrency Web</span>
-          <h3 class="project-title">Enterprise MERN Infrastructure</h3>
-          <p class="project-desc">
-            Production-grade distributed web application with cryptographic session management, JWT refresh-rotation, role-based access control, and scalable microservices.
-          </p>
-          <div class="tag-cluster">
-            <span class="tech-tag">React</span>
-            <span class="tech-tag">Express</span>
-            <span class="tech-tag">MongoDB</span>
-            <span class="tech-tag">TailwindCSS</span>
+            <span class="tech-tag">PostgreSQL</span>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- SECTION 4: SKILLS VIEW -->
+    <!-- SECTION 4: INTERACTIVE CODING + CONCEPT LAB (From Portfolio V2) -->
+    <section id="lab" class="content-section">
+      <div class="section-eyebrow">
+        <i class="fa-solid fa-laptop-code"></i> Interactive Lab • Coding + Concept Engine
+      </div>
+      <h2 class="section-heading">Beyond Copy-Paste: Understand What Runs</h2>
+      <p class="section-desc">
+        Modern builders shouldn't generate code blindly without understanding memory, sockets, or agent state machines. Switch tabs below to inspect real engineering code paired with the underlying mechanics.
+      </p>
+
+      <div class="lab-container">
+        <div class="lab-tabs">
+          <button class="lab-tab-btn active" onclick="switchLab('agent', this)">01 // Multi-Agent Graph Loop</button>
+          <button class="lab-tab-btn" onclick="switchLab('jwt', this)">02 // Zero-Trust Isolation Forest</button>
+          <button class="lab-tab-btn" onclick="switchLab('vision', this)">03 // Edge Tensor Checkout (SIH)</button>
+        </div>
+
+        <div class="lab-display-grid">
+          <div class="code-terminal-box">
+            <div class="code-terminal-header">
+              <span class="dot-red"></span>
+              <span class="dot-yellow"></span>
+              <span class="dot-green"></span>
+              <span id="lab-filename" style="margin-left: 8px;">sentinel_agent_orchestrator.py</span>
+            </div>
+            <pre><code id="lab-code-content">class SentinelAgentGraph:
+    def __init__(self, state_schema):
+        self.workflow = StateGraph(state_schema)
+        self.memory = QdrantVectorStore()
+
+    async def step(self, state: AgentState):
+        # 1. Query past memory embeddings
+        context = await self.memory.query(state.current_intent)
+        
+        # 2. Guard against prompt injection attacks
+        sanitized = SecurityGuard.sanitize(state.input_prompt)
+        
+        # 3. Model inference with tool reflection
+        action = await self.llm.predict_tool(sanitized, context)
+        return {"next_node": action.target, "confidence": action.score}</code></pre>
+          </div>
+
+          <div class="concept-explanation-box">
+            <div>
+              <div class="concept-badge" id="lab-concept-badge">CORE MECHANIC: STATEFUL MEMORY &amp; GUARDRAILS</div>
+              <h3 class="concept-title" id="lab-concept-title">Why Stateful Agent Graphs Matter</h3>
+              <p class="concept-desc" id="lab-concept-desc">
+                Most developers call an LLM API blindly. In production, an autonomous agent needs <strong>Stateful Graph Topologies</strong> where every step is deterministic, memory is embedded as Qdrant vector coordinates, and inputs pass through an unbypassable sanitize gate before tool execution.
+              </p>
+            </div>
+            <div style="margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border-subtle); font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; color: var(--accent-orange);">
+              UNDERSTAND THE "WHY" • ARCHITECTURE OVER SYNTAX
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 5: SKILLS VIEW -->
     <section id="skills" class="content-section">
       <div class="section-eyebrow">
         <i class="fa-solid fa-code"></i> Technical Stack
       </div>
-      <h2 class="section-heading">Arsenal & Capabilities</h2>
+      <h2 class="section-heading">Arsenal &amp; Capabilities</h2>
       <p class="section-desc">
-        Battle-tested technologies spanning offensive cybersecurity, AI/ML agent pipelines, and high-performance full-stack engineering.
+        Full-stack web technologies, offensive/defensive security tooling, and AI/ML frameworks from hands-on internships, research, and hackathons.
       </p>
 
       <div class="grid-2">
-        <!-- Security Column -->
         <div class="glass-card">
           <div class="skill-category-title">
-            <i class="fa-solid fa-lock"></i> Cybersecurity & Forensics
+            <i class="fa-solid fa-lock"></i> Cybersecurity &amp; Research
           </div>
 
           <div class="skill-item">
-            <div class="skill-header"><span>Penetration Testing & Burp Suite</span><span>95%</span></div>
-            <div class="skill-bar-bg"><div class="skill-bar-fill" style="width: 95%;"></div></div>
+            <div class="skill-header"><span>Burp Suite, Nmap &amp; Wireshark</span><span>94%</span></div>
+            <div class="skill-bar-bg"><div class="skill-bar-fill" style="width: 94%;"></div></div>
           </div>
           <div class="skill-item">
-            <div class="skill-header"><span>Zero-Trust Architecture & IAM</span><span>90%</span></div>
-            <div class="skill-bar-bg"><div class="skill-bar-fill" style="width: 90%;"></div></div>
+            <div class="skill-header"><span>Zero-Trust Architecture, IAM &amp; Token Validation</span><span>92%</span></div>
+            <div class="skill-bar-bg"><div class="skill-bar-fill" style="width: 92%;"></div></div>
           </div>
           <div class="skill-item">
-            <div class="skill-header"><span>Network Telemetry (Wireshark/Suricata)</span><span>88%</span></div>
+            <div class="skill-header"><span>SIEM, OCSF, SOC Dashboards &amp; Threat Modeling</span><span>88%</span></div>
             <div class="skill-bar-bg"><div class="skill-bar-fill" style="width: 88%;"></div></div>
           </div>
           <div class="skill-item">
-            <div class="skill-header"><span>Malware Analysis & Digital Forensics</span><span>85%</span></div>
+            <div class="skill-header"><span>VirusTotal API &amp; Zero-Knowledge (ZK) Concepts</span><span>85%</span></div>
             <div class="skill-bar-bg"><div class="skill-bar-fill" style="width: 85%;"></div></div>
           </div>
         </div>
 
-        <!-- AI & ML Column -->
         <div class="glass-card">
           <div class="skill-category-title">
-            <i class="fa-solid fa-brain"></i> AI & Autonomous Systems
+            <i class="fa-solid fa-brain"></i> AI / ML &amp; Full-Stack (MERN)
           </div>
 
           <div class="skill-item">
-            <div class="skill-header"><span>Autonomous LLM Agents & Tooling</span><span>94%</span></div>
+            <div class="skill-header"><span>LangChain, LangGraph, Qdrant, Groq &amp; Gemini</span><span>94%</span></div>
             <div class="skill-bar-bg"><div class="skill-bar-fill" style="width: 94%;"></div></div>
           </div>
           <div class="skill-item">
-            <div class="skill-header"><span>Computer Vision (YOLOv8, OpenCV)</span><span>90%</span></div>
+            <div class="skill-header"><span>MERN Stack (React, Node, Express, MongoDB, PostgreSQL)</span><span>91%</span></div>
+            <div class="skill-bar-bg"><div class="skill-bar-fill" style="width: 91%;"></div></div>
+          </div>
+          <div class="skill-item">
+            <div class="skill-header"><span>OpenCV, YOLO, Random Forest &amp; Isolation Forest</span><span>90%</span></div>
             <div class="skill-bar-bg"><div class="skill-bar-fill" style="width: 90%;"></div></div>
           </div>
           <div class="skill-item">
-            <div class="skill-header"><span>PyTorch & Deep Learning Models</span><span>86%</span></div>
-            <div class="skill-bar-bg"><div class="skill-bar-fill" style="width: 86%;"></div></div>
-          </div>
-          <div class="skill-item">
-            <div class="skill-header"><span>RAG & Vector Embeddings</span><span>88%</span></div>
-            <div class="skill-bar-bg"><div class="skill-bar-fill" style="width: 88%;"></div></div>
+            <div class="skill-header"><span>Python, FastAPI, JavaScript, Git/GitHub &amp; Linux</span><span>92%</span></div>
+            <div class="skill-bar-bg"><div class="skill-bar-fill" style="width: 92%;"></div></div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- SECTION 5: CONTACT VIEW -->
+    <!-- SECTION 6: CONTACT VIEW -->
     <section id="contact" class="content-section">
       <div class="section-eyebrow">
         <i class="fa-solid fa-envelope"></i> Get In Touch
       </div>
       <h2 class="section-heading">Let's Connect</h2>
       <p class="section-desc">
-        Interested in cybersecurity consulting, AI engineering collaborations, or hiring for elite roles? Reach out directly.
+        Open for cybersecurity engineering roles, AI agent collaborations, and full-stack architecture projects.
       </p>
 
       <div class="grid-2">
         <div>
-          <a href="mailto:pushkarpatade10@gmail.com" class="glass-card" style="display:flex; align-items:center; gap:16px; margin-bottom:16px; text-decoration:none; color:#fff;">
+          <a href="mailto:pushkarpatade97@gmail.com" class="glass-card" style="display:flex; align-items:center; gap:16px; margin-bottom:16px; text-decoration:none; color:#fff;">
             <div style="width:48px; height:48px; border-radius:12px; background:rgba(255,87,34,0.15); color:var(--accent-orange); display:flex; align-items:center; justify-content:center; font-size:1.3rem;">
               <i class="fa-solid fa-paper-plane"></i>
             </div>
             <div>
               <div style="font-size:0.8rem; color:var(--text-muted); font-weight:700;">EMAIL</div>
-              <div style="font-weight:700;">pushkarpatade10@gmail.com</div>
+              <div style="font-weight:700;">pushkarpatade97@gmail.com</div>
             </div>
           </a>
 
-          <a href="https://github.com/Pushkarpatade" target="_blank" class="glass-card" style="display:flex; align-items:center; gap:16px; margin-bottom:16px; text-decoration:none; color:#fff;">
+          <a href="tel:+918788324519" class="glass-card" style="display:flex; align-items:center; gap:16px; margin-bottom:16px; text-decoration:none; color:#fff;">
+            <div style="width:48px; height:48px; border-radius:12px; background:rgba(255,87,34,0.15); color:var(--accent-orange); display:flex; align-items:center; justify-content:center; font-size:1.3rem;">
+              <i class="fa-solid fa-phone"></i>
+            </div>
+            <div>
+              <div style="font-size:0.8rem; color:var(--text-muted); font-weight:700;">PHONE</div>
+              <div style="font-weight:700;">+91 87883 24519</div>
+            </div>
+          </a>
+
+          <a href="https://github.com/Pushkarpatade" target="_blank" class="glass-card" style="display:flex; align-items:center; gap:16px; text-decoration:none; color:#fff;">
             <div style="width:48px; height:48px; border-radius:12px; background:rgba(255,87,34,0.15); color:var(--accent-orange); display:flex; align-items:center; justify-content:center; font-size:1.3rem;">
               <i class="fa-brands fa-github"></i>
             </div>
             <div>
               <div style="font-size:0.8rem; color:var(--text-muted); font-weight:700;">GITHUB</div>
               <div style="font-weight:700;">github.com/Pushkarpatade</div>
-            </div>
-          </a>
-
-          <a href="https://linkedin.com" target="_blank" class="glass-card" style="display:flex; align-items:center; gap:16px; text-decoration:none; color:#fff;">
-            <div style="width:48px; height:48px; border-radius:12px; background:rgba(255,87,34,0.15); color:var(--accent-orange); display:flex; align-items:center; justify-content:center; font-size:1.3rem;">
-              <i class="fa-brands fa-linkedin-in"></i>
-            </div>
-            <div>
-              <div style="font-size:0.8rem; color:var(--text-muted); font-weight:700;">LINKEDIN</div>
-              <div style="font-weight:700;">Pushkar Patade</div>
             </div>
           </a>
         </div>
@@ -1074,7 +1598,7 @@
             <div style="margin-bottom: 18px;">
               <textarea placeholder="Your Message" rows="4" required style="width:100%; padding:14px 18px; background:rgba(255,255,255,0.05); border:1px solid var(--border-subtle); border-radius:12px; color:#fff; font-family:inherit; outline:none; resize:none;"></textarea>
             </div>
-            <button type="submit" class="cta-button" style="width:100%; justify-content:center;">
+            <button type="submit" class="cta-button" style="width:100%; justify-content:center; border:none;">
               Send Message
               <span class="btn-icon"><i class="fa-solid fa-arrow-right"></i></span>
             </button>
@@ -1083,58 +1607,53 @@
       </div>
     </section>
 
-    <!-- ==========================================
-         SECTION 6: FOOTER (Exact Folioblox 4-Column Layout from Image 1)
-         ========================================== -->
+    <!-- FOOTER -->
     <footer>
       <div class="footer-container">
         <div class="footer-top-row">
-          <!-- Col 1: Brand -->
           <div class="footer-brand">
             <h3>Pushkar Patade</h3>
             <p>
-              Crafting autonomous AI agents, resilient zero-trust security architecture, and intelligent distributed systems that scale.
+              B.Tech CSE (Cybersecurity) @ MIT ADT Pune. Crafting autonomous AI agents, zero-trust security systems, and production MERN software.
             </p>
           </div>
 
-          <!-- Col 2: Navigation -->
           <div>
             <div class="footer-col-title">Navigation</div>
             <ul class="footer-links">
-              <li><a href="#home">Home</a></li>
-              <li><a href="#about">About</a></li>
+              <li><a href="#home" onclick="setPortfolioEdition('v1')">Home (V1)</a></li>
+              <li><a href="#about" onclick="openAboutPortfolio2()">About (V2)</a></li>
               <li><a href="#projects">Projects</a></li>
+              <li><a href="#lab">Code &amp; Learn</a></li>
               <li><a href="#skills">Skills</a></li>
             </ul>
           </div>
 
-          <!-- Col 3: Social -->
           <div>
-            <div class="footer-col-title">Social</div>
+            <div class="footer-col-title">Social &amp; Docs</div>
             <ul class="footer-links">
               <li><a href="https://github.com/Pushkarpatade" target="_blank">GitHub</a></li>
-              <li><a href="https://linkedin.com" target="_blank">LinkedIn</a></li>
-              <li><a href="https://twitter.com" target="_blank">Twitter / X</a></li>
-              <li><a href="mailto:pushkarpatade10@gmail.com">Email</a></li>
+              <li><a href="Pushkar_Patade_Resume.pdf" target="_blank">Resume PDF</a></li>
+              <li><a href="assets/certificates/Pushkar_Patade_Research_Paper_Certificate.pdf" target="_blank">IJCRT Research</a></li>
+              <li><a href="mailto:pushkarpatade97@gmail.com">Email</a></li>
             </ul>
           </div>
 
-          <!-- Col 4: Direct -->
           <div>
             <div class="footer-col-title">Direct</div>
             <ul class="footer-links">
-              <li><a href="mailto:pushkarpatade10@gmail.com" style="color:#ffffff; font-weight:700;">pushkarpatade10@gmail.com</a></li>
+              <li><a href="mailto:pushkarpatade97@gmail.com" style="color:#ffffff; font-weight:700;">pushkarpatade97@gmail.com</a></li>
+              <li style="color:#cbd5e1; margin-top:4px;">+91 87883 24519</li>
               <li style="color:var(--text-dim); margin-top:6px;">Pune, Maharashtra, India</li>
             </ul>
           </div>
         </div>
 
-        <!-- Footer Bottom Row -->
         <div class="footer-bottom-row">
           <div>
-            © 2026 Pushkar Patade. All rights reserved. • Powered by Sentinel AI
+            © 2026 Pushkar Patade. All rights reserved. • Sentinel AI (V1 + V2 Merged)
           </div>
-          <a href="#home" class="back-to-top">
+          <a href="#home" class="back-to-top" onclick="setPortfolioEdition('v1')">
             Back to top <i class="fa-solid fa-arrow-up"></i>
           </a>
         </div>
@@ -1144,23 +1663,92 @@
   </div>
 
   <!-- ==========================================
-       CANVAS SCROLL ENGINE & INTERACTIVE CONTROLLERS
+       DUAL-EDITION SCROLL CANVAS ENGINE (V1 246 Frames + V2 269 Dark Frames)
        ========================================== -->
   <script>
-    const TOTAL_FRAMES = 246;
+    const EDITIONS = {
+      v1: {
+        name: 'V1 CRYSTAL',
+        badge: 'Sentinel AI',
+        folder: 'frames',
+        total: 246,
+        images: [],
+        preloaded: false
+      },
+      v2: {
+        name: 'V2 DARK EDITION',
+        badge: 'Sentinel V2',
+        folder: 'frames_v2',
+        total: 269,
+        images: [],
+        preloaded: false
+      }
+    };
+
+    let activeEdition = 'v1';
     const canvas = document.getElementById('animation-canvas');
     const ctx = canvas.getContext('2d', { alpha: false });
 
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
 
-    const images = [];
     let currentFrame = 0;
     let targetFrame = 0;
     let lastRendered = -1;
+    let lastRenderedEdition = '';
 
     function pad(n) {
       return String(n).padStart(3, '0');
+    }
+
+    function preloadEdition(key) {
+      const ed = EDITIONS[key];
+      if (ed.preloaded) return;
+      ed.preloaded = true;
+      for (let i = 1; i <= ed.total; i++) {
+        const img = new Image();
+        img.src = `${ed.folder}/ezgif-frame-${pad(i)}.jpg`;
+        img.onload = () => {
+          if (key === activeEdition && i === Math.round(currentFrame) + 1) {
+            render(Math.round(currentFrame));
+          }
+        };
+        ed.images.push(img);
+      }
+    }
+
+    function setPortfolioEdition(key) {
+      if (!EDITIONS[key] || activeEdition === key) return;
+      activeEdition = key;
+      const ed = EDITIONS[key];
+      preloadEdition(key);
+
+      document.body.classList.toggle('v2-mode', key === 'v2');
+      document.getElementById('edition-badge').textContent = ed.badge;
+      document.getElementById('edition-frame-name').textContent = ed.name;
+      document.getElementById('frame-total-val').textContent = String(ed.total);
+
+      const toggleLabel = document.getElementById('edition-toggle-label');
+      const aboutSwitchText = document.getElementById('about-v2-switch-text');
+      if (key === 'v2') {
+        if (toggleLabel) toggleLabel.textContent = 'Back to V1 (Light)';
+        if (aboutSwitchText) aboutSwitchText.textContent = 'Switch Back to Portfolio 1 (Light Crystal)';
+      } else {
+        if (toggleLabel) toggleLabel.textContent = 'Portfolio V2 (Dark)';
+        if (aboutSwitchText) aboutSwitchText.textContent = 'Switch to Portfolio 2 (Dark Cinematic)';
+      }
+
+      onScroll();
+      lastRendered = -1;
+      render(Math.round(currentFrame));
+    }
+
+    function togglePortfolioEdition() {
+      setPortfolioEdition(activeEdition === 'v1' ? 'v2' : 'v1');
+    }
+
+    function openAboutPortfolio2() {
+      setPortfolioEdition('v2');
     }
 
     function resize() {
@@ -1169,10 +1757,11 @@
       canvas.height = Math.round(window.innerHeight * dpr);
       canvas.style.width = window.innerWidth + 'px';
       canvas.style.height = window.innerHeight + 'px';
-      
+
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
 
+      lastRendered = -1;
       render(Math.round(currentFrame));
     }
     window.addEventListener('resize', resize);
@@ -1195,21 +1784,22 @@
     }
 
     function render(frameIndex) {
-      const idx = Math.max(0, Math.min(TOTAL_FRAMES - 1, frameIndex));
-      const img = images[idx];
+      const ed = EDITIONS[activeEdition];
+      const idx = Math.max(0, Math.min(ed.total - 1, frameIndex));
+      const img = ed.images[idx];
 
       if (img && img.complete && img.naturalWidth > 0) {
         drawImageCover(img);
         return;
       }
 
-      for (let offset = 1; offset <= 20; offset++) {
-        const prev = images[idx - offset];
+      for (let offset = 1; offset <= 25; offset++) {
+        const prev = ed.images[idx - offset];
         if (prev && prev.complete && prev.naturalWidth > 0) {
           drawImageCover(prev);
           return;
         }
-        const next = images[idx + offset];
+        const next = ed.images[idx + offset];
         if (next && next.complete && next.naturalWidth > 0) {
           drawImageCover(next);
           return;
@@ -1217,25 +1807,14 @@
       }
     }
 
-    // Preload Ultra-HD frames
-    for (let i = 1; i <= TOTAL_FRAMES; i++) {
-      const img = new Image();
-      img.src = `frames/ezgif-frame-${pad(i)}.jpg`;
-      img.onload = () => {
-        if (i === 1) render(0);
-      };
-      images.push(img);
-    }
-
-    // Continuous scroll progress mapping across entire page
     function onScroll() {
+      const ed = EDITIONS[activeEdition];
       const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
       if (maxScroll <= 0) return;
       const progress = Math.max(0, Math.min(1, window.scrollY / maxScroll));
-      targetFrame = progress * (TOTAL_FRAMES - 1);
+      targetFrame = progress * (ed.total - 1);
 
-      // Active Navbar link tracker
-      const sections = ['home', 'about', 'projects', 'skills', 'contact'];
+      const sections = ['home', 'about', 'projects', 'lab', 'skills', 'contact'];
       let currentSection = 'home';
       for (const id of sections) {
         const el = document.getElementById(id);
@@ -1252,18 +1831,22 @@
     }
     window.addEventListener('scroll', onScroll, { passive: true });
 
-    // Snappy animation loop
     function loop() {
+      const ed = EDITIONS[activeEdition];
       currentFrame += (targetFrame - currentFrame) * 0.28;
-      const rounded = Math.round(currentFrame);
-      if (rounded !== lastRendered) {
+      const rounded = Math.max(0, Math.min(ed.total - 1, Math.round(currentFrame)));
+      if (rounded !== lastRendered || activeEdition !== lastRenderedEdition) {
         render(rounded);
         lastRendered = rounded;
+        lastRenderedEdition = activeEdition;
+        const counter = document.getElementById('frame-counter-val');
+        if (counter) {
+          counter.textContent = String(rounded + 1).padStart(3, '0');
+        }
       }
       requestAnimationFrame(loop);
     }
 
-    // Filter projects
     function filterProjects(cat, btn) {
       document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
@@ -1277,15 +1860,96 @@
       });
     }
 
-    // Handle Contact Form
+    const labData = {
+      agent: {
+        filename: "sentinel_agent_orchestrator.py",
+        code: `class SentinelAgentGraph:
+    def __init__(self, state_schema):
+        self.workflow = StateGraph(state_schema)
+        self.memory = QdrantVectorStore()
+
+    async def step(self, state: AgentState):
+        # 1. Query past memory embeddings
+        context = await self.memory.query(state.current_intent)
+        
+        # 2. Guard against prompt injection attacks
+        sanitized = SecurityGuard.sanitize(state.input_prompt)
+        
+        # 3. Model inference with tool reflection
+        action = await self.llm.predict_tool(sanitized, context)
+        return {"next_node": action.target, "confidence": action.score}`,
+        badge: "CORE MECHANIC: STATEFUL MEMORY & GUARDRAILS",
+        title: "Why Stateful Agent Graphs Matter",
+        desc: "Most developers call an LLM API blindly. In production, an autonomous agent needs <strong>Stateful Graph Topologies</strong> where every step is deterministic, memory is embedded as Qdrant vector coordinates, and inputs pass through an unbypassable sanitize gate before tool execution."
+      },
+      jwt: {
+        filename: "zero_trust_isolation_forest.py",
+        code: `def verify_zero_trust_session(request_token: str, telemetry: DeviceContext):
+    # 1. Cryptographic signature check (Ed25519)
+    payload = jwt.decode(request_token, PUBLIC_KEY, algorithms=["EdDSA"])
+    
+    # 2. Random Forest + Isolation Forest Anomaly Risk Score
+    risk_score = RiskEnsemble.compute_score(
+        user_id=payload["sub"], 
+        ip=telemetry.ip, 
+        fingerprint=telemetry.hardware_hash
+    )
+    
+    if risk_score > 0.75:
+        RedisCluster.revoke_session(payload["jti"])
+        raise SecurityException("Zero-Trust adaptive threshold exceeded")
+        
+    return payload`,
+        badge: "CORE MECHANIC: DYNAMIC ML RISK SCORING",
+        title: "Zero-Trust Adaptive Access Engine",
+        desc: "From my co-authored IJCRT research paper: trusting static JWT tokens leaves systems exposed to session hijacking. Pairing Random Forest and Isolation Forest models in FastAPI computes live risk coefficients and triggers instant revocation."
+      },
+      vision: {
+        filename: "edge_tensor_checkout.py",
+        code: `@torch.inference_mode()
+def detect_and_verify_tamper(frame: np.ndarray):
+    # 1. OpenCV + Quantized YOLOv8 multi-product detection
+    tensor = preprocess_edge_stream(frame).to("cuda")
+    predictions = edge_model(tensor)
+    
+    # 2. Replace barcode scanning with verified multi-item count
+    for box in predictions.boxes:
+        label = box.cls_name
+        weight_delta = PhysicalSensors.get_weight_shift()
+        if not WeightDatabase.matches(label, weight_delta):
+            HardwareAlarm.trigger_lockdown(box.xyxy)
+            
+    return {"status": "AUTHENTICATED", "items": len(predictions)}`,
+        badge: "CORE MECHANIC: SENSOR-FUSION ANTI-TAMPER",
+        title: "Smart India Hackathon — VisionCheckout AI",
+        desc: "CV alone can be spoofed with images. By fusing multi-product YOLOv8 + OpenCV bounding tensors with physical sensor deltas, VisionCheckout eliminates traditional barcode bottlenecks while preventing retail tampering."
+      }
+    };
+
+    function switchLab(key, btn) {
+      document.querySelectorAll('.lab-tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+
+      const data = labData[key];
+      if (data) {
+        document.getElementById('lab-filename').textContent = data.filename;
+        document.getElementById('lab-code-content').textContent = data.code;
+        document.getElementById('lab-concept-badge').textContent = data.badge;
+        document.getElementById('lab-concept-title').textContent = data.title;
+        document.getElementById('lab-concept-desc').innerHTML = data.desc;
+      }
+    }
+
     function handleContactSubmit(e) {
       e.preventDefault();
-      alert('Thank you! Pushkar has received your message and will respond promptly.');
+      alert('Thank you! Pushkar Patade has received your message and will reply shortly.');
       e.target.reset();
     }
 
-    // Initialize immediately
     window.addEventListener('DOMContentLoaded', () => {
+      preloadEdition('v1');
+      // Preload V2 smoothly in background after 1.2s so switching to About/V2 is instant
+      setTimeout(() => preloadEdition('v2'), 1200);
       resize();
       onScroll();
       requestAnimationFrame(loop);
