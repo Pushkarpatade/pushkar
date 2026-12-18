@@ -61,14 +61,19 @@ function preloadEdition(key) {
     if (key === activeEdition) render(0);
   });
 
-  // 2. Defer remaining frames until after window.load with max 3 concurrent requests
+  // 2. Defer remaining frames until after window.load; use lean keyframes on mobile & subpages to cut latency ~85%
   const startStream = () => {
     if (stopFrameQueue) return;
+    const isMobile = window.innerWidth <= 760;
+    const isSubpage = !heroCanvas;
+    const stride = isSubpage ? 12 : (isMobile ? 6 : 2);
     const order = [];
-    for (let i = 2; i <= ed.total; i += 2) order.push(i);
-    for (let i = 3; i <= ed.total; i += 2) order.push(i);
+    for (let i = 1 + stride; i <= ed.total; i += stride) order.push(i);
+    if (!isSubpage && !isMobile) {
+      for (let i = 2; i <= ed.total; i += 2) order.push(i);
+    }
     let cursor = 0;
-    const workers = 3;
+    const workers = isMobile || isSubpage ? 2 : 3;
     const pump = () => {
       if (stopFrameQueue || cursor >= order.length) return;
       const frameIdx = order[cursor++];

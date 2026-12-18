@@ -221,12 +221,13 @@ async def handle_live_voice_websocket(ws: WebSocket) -> None:
         response_modalities=["AUDIO"],
         thinking_config=types.ThinkingConfig(thinking_budget=0),
         realtime_input_config=types.RealtimeInputConfig(
+            activity_handling=types.ActivityHandling.NO_INTERRUPTION,
             automatic_activity_detection=types.AutomaticActivityDetection(
                 start_of_speech_sensitivity=types.StartSensitivity.START_SENSITIVITY_HIGH,
                 end_of_speech_sensitivity=types.EndSensitivity.END_SENSITIVITY_HIGH,
                 silence_duration_ms=160,
                 prefix_padding_ms=40,
-            )
+            ),
         ),
         speech_config=types.SpeechConfig(
             voice_config=types.VoiceConfig(prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name="Puck"))

@@ -398,18 +398,56 @@ class PcmStreamPlayer extends AudioWorkletProcessor {
 registerProcessor('pushkar-pcm-player', PcmStreamPlayer);
 `;
 
-  // Edge VAD (Noise Gate + Pre-Roll + 580ms Fast Endpoint Flush + 5s Human Guardrail)
+  // Edge VAD (Noise Gate + Pre-Roll + 450ms Fast Flush + Non-Overlapping Turn Queue + 5s Guardrail)
   let isUserSpeaking = false;
   let noiseFloor = 0.008;
   let lastVoiceAt = 0;
   let loudHoldCount = 0;
   let echoGuardUntil = 0;
   let preRollRing = [];
+  let queuedMicPcm = [];
+  let isQueueRecording = false;
+  let lastQueuedVoiceAt = 0;
+  let queuedTextPrompt = '';
   const PRE_ROLL_MAX = 4;
   const FAST_END_MS = 450;
   const IDLE_GUARDRAIL_MS = 5000;
   let idleTimer = null;
   let idleCheckinCount = 0;
+
+  function flushQueuedTurn() {
+    if (!callActive || !liveWs || liveWs.readyState !== WebSocket.OPEN) return;
+    if (isAiCurrentlyPlaying() || awaitingAiResponse) return;
+
+    if (queuedTextPrompt) {
+      const txt = queuedTextPrompt;
+      queuedTextPrompt = '';
+      queuedMicPcm = [];
+      isQueueRecording = false;
+      awaitingAiResponse = true;
+      userTranscriptAccum = txt;
+      aiTranscriptAccum = '';
+      updateTranscriptView();
+      setVoiceState('thinking', 'REPLYING FAST...');
+      liveWs.send(JSON.stringify({ type: 'text', text: txt }));
+      return;
+    }
+
+    if (queuedMicPcm.length > 0) {
+      const chunks = queuedMicPcm.slice();
+      queuedMicPcm = [];
+      isQueueRecording = false;
+      isUserSpeaking = false;
+      idleCheckinCount = 0;
+      clearIdleGuardrail();
+      awaitingAiResponse = true;
+      setVoiceState('thinking', 'ASKING QUEUED QUESTION...');
+      for (const buf of chunks) {
+        liveWs.send(buf);
+      }
+      liveWs.send(JSON.stringify({ type: 'end_audio' }));
+    }
+  }
 
   function clearIdleGuardrail() {
     if (idleTimer) {
@@ -499,8 +537,12 @@ registerProcessor('pushkar-pcm-player', PcmStreamPlayer);
       if (callActive && activeSources.length === 0) {
         echoGuardUntil = performance.now() + 180;
         awaitingAiResponse = false;
-        setVoiceState(isMuted ? 'idle' : 'listening', isMuted ? 'MIC MUTED • TYPE OR UNMUTE' : 'LISTENING • ASK ANY QUESTION');
-        scheduleIdleGuardrail();
+        if (queuedTextPrompt || queuedMicPcm.length > 0) {
+          setTimeout(flushQueuedTurn, 160);
+        } else {
+          setVoiceState(isMuted ? 'idle' : 'listening', isMuted ? 'MIC MUTED • TYPE OR UNMUTE' : 'LISTENING • ASK ANY QUESTION');
+          scheduleIdleGuardrail();
+        }
       }
     };
     clearIdleGuardrail();
@@ -560,39 +602,60 @@ registerProcessor('pushkar-pcm-player', PcmStreamPlayer);
 
         const pcm16 = downsampleTo16kPcm(inputData, audioCtx.sampleRate);
         const now = performance.now();
-        const aiPlaying = isAiCurrentlyPlaying() || now < echoGuardUntil;
+        const aiBusy = isAiCurrentlyPlaying() || awaitingAiResponse || now < echoGuardUntil;
         const clampedFloor = Math.min(0.014, noiseFloor);
-        const speechThreshold = aiPlaying
-          ? Math.max(0.055, clampedFloor * 4.5)
-          : Math.max(0.0055, clampedFloor * 2.1);
+        const speechThreshold = Math.max(0.0055, clampedFloor * 2.1);
+
+        // Non-overlapping turn guardrail: finish active sentence cleanly, queue next spoken question!
+        if (aiBusy) {
+          const queueThresh = Math.max(0.018, clampedFloor * 3.0);
+          if (rms > queueThresh) {
+            if (!isQueueRecording) {
+              isQueueRecording = true;
+              for (const pr of preRollRing) queuedMicPcm.push(pr);
+            }
+            lastQueuedVoiceAt = now;
+            if (queuedMicPcm.length < 220) queuedMicPcm.push(pcm16.buffer);
+            setVoiceState('speaking', 'FINISHING REPLY • QUEUED YOURS');
+          } else if (isQueueRecording) {
+            if (now - lastQueuedVoiceAt < FAST_END_MS && queuedMicPcm.length < 220) {
+              queuedMicPcm.push(pcm16.buffer);
+            } else {
+              isQueueRecording = false;
+            }
+          } else {
+            preRollRing.push(pcm16.buffer);
+            if (preRollRing.length > PRE_ROLL_MAX) preRollRing.shift();
+          }
+          if (!isAiCurrentlyPlaying() && !awaitingAiResponse && now >= echoGuardUntil && queuedMicPcm.length > 0 && !isQueueRecording) {
+            flushQueuedTurn();
+          }
+          return;
+        }
 
         if (!isUserSpeaking) {
           // Adapt ambient noise floor slowly (capped so room noise can never block voice)
-          if (!aiPlaying && rms < speechThreshold) {
+          if (rms < speechThreshold) {
             noiseFloor = Math.min(0.014, noiseFloor * 0.95 + rms * 0.05);
           }
           preRollRing.push(pcm16.buffer);
           if (preRollRing.length > PRE_ROLL_MAX) preRollRing.shift();
 
           if (rms > speechThreshold) {
-            loudHoldCount += 1;
-            if (!aiPlaying || loudHoldCount >= 2) {
-              isUserSpeaking = true;
-              loudHoldCount = 0;
-              idleCheckinCount = 0;
-              lastVoiceAt = now;
-              clearIdleGuardrail();
-              if (aiPlaying) stopPlaybackQueue();
-              setVoiceState('thinking', 'HEARING YOU...');
-              while (preRollRing.length) {
-                liveWs.send(preRollRing.shift());
-              }
+            isUserSpeaking = true;
+            loudHoldCount = 0;
+            idleCheckinCount = 0;
+            lastVoiceAt = now;
+            clearIdleGuardrail();
+            setVoiceState('thinking', 'HEARING YOU...');
+            while (preRollRing.length) {
+              liveWs.send(preRollRing.shift());
             }
           } else {
             loudHoldCount = 0;
             // Periodic clean silence heartbeat prevents 1008 inactivity disconnects without feeding fan hiss
             keepAliveTick += 1;
-            if (!aiPlaying && keepAliveTick % 8 === 0) {
+            if (keepAliveTick % 8 === 0) {
               liveWs.send(new Int16Array(pcm16.length).buffer);
             }
           }
@@ -667,8 +730,13 @@ registerProcessor('pushkar-pcm-player', PcmStreamPlayer);
               echoGuardUntil = performance.now() + 180;
               if (!isUserSpeaking) {
                 awaitingAiResponse = false;
-                setVoiceState(isMuted ? 'idle' : 'listening', isMuted ? 'MIC MUTED • TYPE OR UNMUTE' : 'LISTENING • ASK NEXT QUESTION');
-                scheduleIdleGuardrail();
+                if (queuedTextPrompt || queuedMicPcm.length > 0) {
+                  setVoiceState('thinking', 'FINISHING TURN • SENDING NEXT...');
+                  setTimeout(flushQueuedTurn, 160);
+                } else {
+                  setVoiceState(isMuted ? 'idle' : 'listening', isMuted ? 'MIC MUTED • TYPE OR UNMUTE' : 'LISTENING • ASK NEXT QUESTION');
+                  scheduleIdleGuardrail();
+                }
               }
             }
           }
@@ -773,6 +841,9 @@ registerProcessor('pushkar-pcm-player', PcmStreamPlayer);
     clearIdleGuardrail();
     isUserSpeaking = false;
     awaitingAiResponse = false;
+    queuedMicPcm = [];
+    isQueueRecording = false;
+    queuedTextPrompt = '';
     stopPlaybackQueue();
     if (micProcessor) { try { micProcessor.disconnect(); } catch (e) {} micProcessor = null; }
     if (micSource) { try { micSource.disconnect(); } catch (e) {} micSource = null; }
@@ -806,11 +877,15 @@ registerProcessor('pushkar-pcm-player', PcmStreamPlayer);
     voiceTextInput.value = '';
     clearIdleGuardrail();
     idleCheckinCount = 0;
+    if (isAiCurrentlyPlaying() || awaitingAiResponse) {
+      queuedTextPrompt = txt;
+      setVoiceState('speaking', 'FINISHING REPLY • QUEUED YOURS');
+      return;
+    }
     awaitingAiResponse = true;
     userTranscriptAccum = txt;
     aiTranscriptAccum = '';
     updateTranscriptView();
-    stopPlaybackQueue();
     setVoiceState('thinking', 'REPLYING FAST...');
     liveWs.send(JSON.stringify({ type: 'text', text: txt }));
   });
