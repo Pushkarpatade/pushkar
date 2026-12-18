@@ -1,0 +1,876 @@
+/* Unified LangGraph + Dual-Layer Cache + Real-Time Gemini Live WebSocket Voice Agent */
+(function () {
+  if (document.getElementById('pushkar-ai-root')) return;
+
+  const root = document.createElement('div');
+  root.id = 'pushkar-ai-root';
+  root.innerHTML = `
+    <div class="ai-fab-group">
+      <button type="button" class="ai-voice-fab" id="ai-voice-quick-btn" title="Start Real-Time Gemini Live Voice Call (Any Language)">
+        <i class="fa-solid fa-microphone"></i>
+      </button>
+      <button type="button" class="ai-fab-btn" id="ai-toggle-btn">
+        <span class="ai-fab-dot"></span>
+        <span>Ask Pushkar AI</span>
+        <i class="fa-solid fa-sparkles"></i>
+      </button>
+    </div>
+
+    <!-- Real-Time Bidirectional Gemini Live Voice Call Stage -->
+    <div class="voice-modal-backdrop" id="voice-call-backdrop" aria-hidden="true">
+      <div class="voice-call-stage" role="dialog" aria-label="Pushkar Real-Time Gemini Live Voice Agent">
+        <div class="voice-stage-top">
+          <div class="voice-live-pill">
+            <span class="voice-live-dot"></span>
+            <span id="voice-state-label">CONNECTING &bull; GEMINI LIVE</span>
+          </div>
+          <button type="button" class="ai-icon-btn" id="voice-close-x" title="Close Voice Call">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <div class="voice-orb-wrap">
+          <div class="voice-orb" id="voice-orb" data-state="idle">
+            <div class="voice-orb-core"></div>
+            <div class="voice-wave-bars">
+              <span></span><span></span><span></span><span></span><span></span>
+            </div>
+          </div>
+          <div class="voice-caption-title">Pushkar Patade — Live Voice AI</div>
+          <div class="voice-transcript-box" id="voice-transcript-box">
+            Speak naturally in English, Hindi, or any language—real-time audio streaming active.
+          </div>
+          <div class="voice-att-holder" id="voice-att-holder"></div>
+          <div class="voice-tel-line" id="voice-tel-line">Gemini 2.5 Native Audio Live &bull; Bidirectional PCM Streaming</div>
+        </div>
+
+        <form class="ai-input-bar" id="voice-text-fallback-form" style="border:1px solid var(--hairline); border-radius:999px; margin-bottom:14px; padding:4px 6px;">
+          <input type="text" id="voice-text-input" placeholder="Or type a message in live voice call..." autocomplete="off" style="border:none; height:34px;" />
+          <button type="submit" class="ai-send-btn" style="width:34px; height:34px;" title="Send to Live Voice">
+            <i class="fa-solid fa-arrow-up"></i>
+          </button>
+        </form>
+
+        <div class="voice-controls-row">
+          <button type="button" class="voice-ctrl-btn" id="voice-mute-btn">
+            <i class="fa-solid fa-microphone"></i>
+            <span id="voice-mute-label">Mic Live</span>
+          </button>
+          <button type="button" class="voice-ctrl-btn voice-ctrl-danger" id="voice-end-btn">
+            <i class="fa-solid fa-phone-slash"></i>
+            <span>End Call</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Text + Cache Telemetry + Document Cards Drawer -->
+    <aside class="ai-drawer" id="ai-drawer" aria-label="Pushkar Patade AI Assistant">
+      <div class="ai-drawer-head">
+        <div>
+          <div class="ai-title-row">
+            <span class="ai-fab-dot"></span>
+            <strong>Pushkar AI Agent</strong>
+            <span class="ai-chip-mini">LangGraph &bull; Cache</span>
+          </div>
+          <div class="ai-subtitle" id="ai-engine-status">Sub-5ms Cache + Parallel RAG + Live Voice</div>
+        </div>
+        <div class="ai-head-actions">
+          <button type="button" class="ai-icon-btn" id="ai-open-call-btn" title="Start Real-Time Voice Call">
+            <i class="fa-solid fa-headset"></i>
+          </button>
+          <button type="button" class="ai-icon-btn" id="ai-tts-toggle" title="Toggle Spoken Replies in Chat">
+            <i class="fa-solid fa-volume-xmark"></i>
+          </button>
+          <button type="button" class="ai-icon-btn" id="ai-close-btn" title="Close">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="ai-quick-chips">
+        <button type="button" class="ai-quick-chip" data-q="What is your CGPA?">CGPA</button>
+        <button type="button" class="ai-quick-chip" data-q="What is your 12th score?">12th Score (69.9)</button>
+        <button type="button" class="ai-quick-chip" data-q="What is your 10th score?">10th Marksheet</button>
+        <button type="button" class="ai-quick-chip" data-q="Give me your Resume PDF">Resume PDF</button>
+        <button type="button" class="ai-quick-chip" data-q="What problems can you solve for our AI engineering team?">Problems I Solve</button>
+      </div>
+
+      <div class="ai-messages" id="ai-messages">
+        <div class="ai-msg ai-msg-bot">
+          <div class="ai-msg-body">
+            Hello! This is me, <strong>Pushkar Patade</strong> — AI/ML, Agentic AI &amp; LLM Security Engineer. How can I help you today? Ask me anything specific or tap the microphone for a <strong>real-time voice conversation in any language</strong>!
+          </div>
+        </div>
+      </div>
+
+      <form class="ai-input-bar" id="ai-chat-form">
+        <button type="button" class="ai-mic-btn" id="ai-mic-btn" title="Start Live Voice Call">
+          <i class="fa-solid fa-microphone"></i>
+        </button>
+        <input type="text" id="ai-chat-input" placeholder="Ask CGPA, 12th score, AI Guardrails..." autocomplete="off" />
+        <button type="submit" class="ai-send-btn" title="Send">
+          <i class="fa-solid fa-arrow-up"></i>
+        </button>
+      </form>
+    </aside>
+  `;
+  document.body.appendChild(root);
+
+  const drawer = document.getElementById('ai-drawer');
+  const toggleBtn = document.getElementById('ai-toggle-btn');
+  const closeBtn = document.getElementById('ai-close-btn');
+  const openCallBtn = document.getElementById('ai-open-call-btn');
+  const quickVoiceBtn = document.getElementById('ai-voice-quick-btn');
+  const form = document.getElementById('ai-chat-form');
+  const input = document.getElementById('ai-chat-input');
+  const msgList = document.getElementById('ai-messages');
+  const micBtn = document.getElementById('ai-mic-btn');
+  const ttsBtn = document.getElementById('ai-tts-toggle');
+
+  const callBackdrop = document.getElementById('voice-call-backdrop');
+  const voiceOrb = document.getElementById('voice-orb');
+  const voiceStateLabel = document.getElementById('voice-state-label');
+  const voiceTranscriptBox = document.getElementById('voice-transcript-box');
+  const voiceAttHolder = document.getElementById('voice-att-holder');
+  const voiceTelLine = document.getElementById('voice-tel-line');
+  const voiceMuteBtn = document.getElementById('voice-mute-btn');
+  const voiceMuteLabel = document.getElementById('voice-mute-label');
+  const voiceEndBtn = document.getElementById('voice-end-btn');
+  const voiceCloseX = document.getElementById('voice-close-x');
+  const voiceTextForm = document.getElementById('voice-text-fallback-form');
+  const voiceTextInput = document.getElementById('voice-text-input');
+
+  let ttsEnabled = false;
+  let currentAudio = null;
+
+  function setDrawerOpen(open) {
+    drawer.classList.toggle('is-open', open);
+    if (open) setTimeout(() => input && input.focus(), 160);
+  }
+
+  toggleBtn.addEventListener('click', () => setDrawerOpen(!drawer.classList.contains('is-open')));
+  closeBtn.addEventListener('click', () => setDrawerOpen(false));
+
+  ttsBtn.addEventListener('click', () => {
+    ttsEnabled = !ttsEnabled;
+    ttsBtn.classList.toggle('is-active', ttsEnabled);
+    ttsBtn.innerHTML = ttsEnabled
+      ? '<i class="fa-solid fa-volume-high"></i>'
+      : '<i class="fa-solid fa-volume-xmark"></i>';
+    if (!ttsEnabled) stopChatAudio();
+  });
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  function formatAnswer(raw) {
+    return escapeHtml(raw)
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\n/g, '<br/>');
+  }
+
+  function buildAttachmentsHtml(attachments) {
+    if (!Array.isArray(attachments) || !attachments.length) return '';
+    return '<div class="ai-att-list">' + attachments.map(att => {
+      const isImg = att.type === 'image';
+      return `
+        <a href="${att.url}" target="_blank" class="ai-att-card">
+          <img src="${att.thumb || att.url}" alt="${escapeHtml(att.title)}" />
+          <div class="ai-att-meta">
+            <div class="ai-att-title">${escapeHtml(att.title)}</div>
+            <div class="ai-att-sub">${isImg ? 'Image Preview &bull; View Full' : 'PDF Document &bull; Open / Download'}</div>
+          </div>
+          <i class="fa-solid ${isImg ? 'fa-image' : 'fa-file-pdf'}" style="color:var(--accent); font-size:15px;"></i>
+        </a>
+      `;
+    }).join('') + '</div>';
+  }
+
+  function appendMessage(role, htmlBody, attachments, telemetry) {
+    const wrap = document.createElement('div');
+    wrap.className = `ai-msg ${role === 'user' ? 'ai-msg-user' : 'ai-msg-bot'}`;
+    const attHtml = buildAttachmentsHtml(attachments);
+    let telHtml = '';
+    if (telemetry) {
+      telHtml = `
+        <div class="ai-telemetry">
+          <span>${escapeHtml(telemetry.cache_status || 'LIVE')}</span> &bull;
+          <span>${telemetry.latency_ms ?? 0} ms</span> &bull;
+          <span>Eval ${telemetry.eval_score ?? 0.95}</span> &bull;
+          <span>${escapeHtml(telemetry.model || 'langgraph')}</span>
+        </div>
+      `;
+    }
+    wrap.innerHTML = `<div class="ai-msg-body">${htmlBody}${attHtml}${telHtml}</div>`;
+    msgList.appendChild(wrap);
+    msgList.scrollTop = msgList.scrollHeight;
+  }
+
+  function stopChatAudio() {
+    if (currentAudio) {
+      currentAudio.pause();
+      currentAudio = null;
+    }
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  }
+
+  function speakTextInChat(audioB64, mime, fallbackText) {
+    stopChatAudio();
+    if (audioB64) {
+      const a = new Audio(`data:${mime || 'audio/wav'};base64,${audioB64}`);
+      currentAudio = a;
+      a.play().catch(() => speakBrowserQuick(fallbackText));
+      return;
+    }
+    speakBrowserQuick(fallbackText);
+  }
+
+  function speakBrowserQuick(text) {
+    if (!('speechSynthesis' in window)) return;
+    const clean = String(text || '').replace(/\*\*/g, '').replace(/[•*_`]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!clean) return;
+    const u = new SpeechSynthesisUtterance(clean);
+    u.rate = 1.05;
+    window.speechSynthesis.speak(u);
+  }
+
+  async function sendQuery(text) {
+    const q = text.trim();
+    if (!q) return;
+    setDrawerOpen(true);
+    appendMessage('user', escapeHtml(q));
+
+    const loading = document.createElement('div');
+    loading.className = 'ai-msg ai-msg-bot';
+    loading.innerHTML = '<div class="ai-msg-body">Running LangGraph parallel retrieval &amp; cache...</div>';
+    msgList.appendChild(loading);
+    msgList.scrollTop = msgList.scrollHeight;
+
+    try {
+      const endpoint = ttsEnabled ? '/api/voice-turn' : '/api/chat';
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query: q })
+      });
+      const data = await res.json();
+      loading.remove();
+      appendMessage('bot', formatAnswer(data.answer || 'No response'), data.attachments || [], data.telemetry);
+      if (ttsEnabled) speakTextInChat(data.audio_b64, data.mime_type, data.answer || '');
+    } catch (err) {
+      loading.remove();
+      appendMessage('bot', 'Could not reach the AI backend right now — please retry in a moment.');
+    }
+  }
+
+  /* =========================================================
+     REAL-TIME GEMINI LIVE BIDIRECTIONAL PCM WEBSOCKET CALL
+     ========================================================= */
+  let callActive = false;
+  let liveWs = null;
+  let audioCtx = null;
+  let micStream = null;
+  let micSource = null;
+  let micProcessor = null;
+  let isMuted = false;
+  let nextPlayTime = 0;
+  let activeSources = [];
+  let workletNode = null;
+  let workletPlaying = false;
+  let workletBlobUrl = null;
+  let userTranscriptAccum = '';
+  let aiTranscriptAccum = '';
+  let turnCompletedFlag = false;
+  let awaitingAiResponse = false;
+  let pendingTurnAudioBytes = 0;
+
+  const PCM_WORKLET_SOURCE = `
+class PcmStreamPlayer extends AudioWorkletProcessor {
+  constructor() {
+    super();
+    this.step = 24000 / sampleRate;
+    this.cap = 240000;
+    this.buf = new Float32Array(this.cap);
+    this.rPos = 0;
+    this.wPos = 0;
+    this.count = 0;
+    this.readIdx = 0;
+    // Buffer full spoken sentence until turn_complete flush (max 4.5s cap) so playback is 100% smooth with zero stutter
+    this.prebuf = Math.floor(24000 * 4.5);
+    this.buffering = true;
+    this.playing = false;
+    this.tick = 0;
+
+    this.port.onmessage = (e) => {
+      const d = e.data;
+      if (d && d.type === 'clear') {
+        this.rPos = 0; this.wPos = 0; this.count = 0; this.readIdx = 0; this.buffering = true;
+        if (this.playing) {
+          this.playing = false;
+          this.port.postMessage({ type: 'playback', active: false, level: 0 });
+        }
+        return;
+      }
+      if (d && d.type === 'flush') {
+        if (this.count > 0 && this.buffering) {
+          this.buffering = false;
+          this.readIdx = 0;
+          if (!this.playing) {
+            this.playing = true;
+            this.port.postMessage({ type: 'playback', active: true, level: 0.3 });
+          }
+        }
+        return;
+      }
+      if (d instanceof ArrayBuffer || ArrayBuffer.isView(d)) {
+        const view = d instanceof Int16Array ? d : new Int16Array(d.buffer || d);
+        for (let i = 0; i < view.length; i++) {
+          if (this.count >= this.cap) {
+            this.rPos = (this.rPos + 1) % this.cap;
+            this.count--;
+          }
+          this.buf[this.wPos] = view[i] / 32768.0;
+          this.wPos = (this.wPos + 1) % this.cap;
+          this.count++;
+        }
+      }
+    };
+  }
+
+  process(_inputs, outputs) {
+    const out = outputs[0][0];
+    if (!out) return true;
+
+    if (this.buffering) {
+      if (this.count >= this.prebuf) {
+        this.buffering = false;
+        this.readIdx = 0;
+        if (!this.playing) {
+          this.playing = true;
+          this.port.postMessage({ type: 'playback', active: true, level: 0.3 });
+        }
+      } else {
+        out.fill(0);
+        return true;
+      }
+    }
+
+    let rmsSum = 0;
+    let hadAudio = false;
+    for (let i = 0; i < out.length; i++) {
+      if (this.count > 0) {
+        const intPart = Math.floor(this.readIdx);
+        const frac = this.readIdx - intPart;
+        const p0 = (this.rPos + intPart) % this.cap;
+        const p1 = intPart + 1 < this.count ? (this.rPos + intPart + 1) % this.cap : p0;
+        const sample = this.buf[p0] + frac * (this.buf[p1] - this.buf[p0]);
+        out[i] = sample;
+        rmsSum += sample * sample;
+        hadAudio = true;
+
+        this.readIdx += this.step;
+        const adv = Math.floor(this.readIdx);
+        if (adv > 0) {
+          const take = Math.min(adv, this.count);
+          this.rPos = (this.rPos + take) % this.cap;
+          this.count -= take;
+          this.readIdx -= take;
+        }
+      } else {
+        out[i] = 0;
+        this.buffering = true;
+      }
+    }
+
+    this.tick++;
+    if (!hadAudio && this.playing) {
+      this.playing = false;
+      this.port.postMessage({ type: 'playback', active: false, level: 0 });
+    } else if (hadAudio && (this.tick % 4 === 0)) {
+      const level = Math.min(1, Math.sqrt(rmsSum / out.length) * 4.5);
+      this.port.postMessage({ type: 'playback', active: true, level });
+    }
+    return true;
+  }
+}
+registerProcessor('pushkar-pcm-player', PcmStreamPlayer);
+`;
+
+  // Edge VAD (Noise Gate + Pre-Roll + 580ms Fast Endpoint Flush + 5s Human Guardrail)
+  let isUserSpeaking = false;
+  let noiseFloor = 0.008;
+  let lastVoiceAt = 0;
+  let loudHoldCount = 0;
+  let echoGuardUntil = 0;
+  let preRollRing = [];
+  const PRE_ROLL_MAX = 4;
+  const FAST_END_MS = 450;
+  const IDLE_GUARDRAIL_MS = 5000;
+  let idleTimer = null;
+  let idleCheckinCount = 0;
+
+  function clearIdleGuardrail() {
+    if (idleTimer) {
+      clearTimeout(idleTimer);
+      idleTimer = null;
+    }
+  }
+
+  function isAiCurrentlyPlaying() {
+    return workletPlaying || activeSources.length > 0;
+  }
+
+  function scheduleIdleGuardrail() {
+    clearIdleGuardrail();
+    if (!callActive || isMuted || !liveWs || liveWs.readyState !== WebSocket.OPEN) return;
+    if (isUserSpeaking || awaitingAiResponse || isAiCurrentlyPlaying()) return;
+    if (idleCheckinCount >= 2) return;
+    idleTimer = setTimeout(() => {
+      idleTimer = null;
+      if (!callActive || isMuted || !liveWs || liveWs.readyState !== WebSocket.OPEN) return;
+      if (isUserSpeaking || awaitingAiResponse || isAiCurrentlyPlaying()) return;
+      awaitingAiResponse = true;
+      setVoiceState('thinking', 'CHECKING IN • 5S GUARDRAIL');
+      liveWs.send(JSON.stringify({ type: 'idle_checkin', count: idleCheckinCount }));
+      idleCheckinCount += 1;
+    }, IDLE_GUARDRAIL_MS);
+  }
+
+  function setVoiceState(stateName, labelText) {
+    voiceOrb.dataset.state = stateName;
+    voiceStateLabel.textContent = labelText;
+  }
+
+  function updateTranscriptView() {
+    let html = '';
+    if (userTranscriptAccum.trim()) {
+      html += `<div class="voice-you"><strong>You:</strong> ${escapeHtml(userTranscriptAccum.trim())}</div>`;
+    }
+    if (aiTranscriptAccum.trim()) {
+      html += `<div class="voice-ai"><strong>Pushkar AI:</strong> ${escapeHtml(aiTranscriptAccum.trim())}</div>`;
+    }
+    if (html) {
+      voiceTranscriptBox.innerHTML = html;
+    }
+  }
+
+  function stopPlaybackQueue() {
+    if (workletNode) {
+      try { workletNode.port.postMessage({ type: 'clear' }); } catch (e) {}
+    }
+    workletPlaying = false;
+    if (voiceOrb) voiceOrb.style.transform = '';
+    activeSources.forEach(s => { try { s.stop(); } catch (e) {} });
+    activeSources = [];
+    if (audioCtx) nextPlayTime = audioCtx.currentTime;
+  }
+
+  function pushBinaryPcm24k(arrayBuf) {
+    if (!audioCtx || !callActive) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    if (workletNode) {
+      clearIdleGuardrail();
+      // Copy Int16Array safely even if ArrayBuffer byteOffset differs
+      const pcm = new Int16Array(arrayBuf);
+      workletNode.port.postMessage(pcm, [pcm.buffer]);
+      if (!workletPlaying) {
+        setVoiceState('thinking', 'BUFFERING SMOOTH REPLY...');
+      }
+      return;
+    }
+    // Fallback discrete BufferSource path
+    const pcm16 = new Int16Array(arrayBuf);
+    const float32 = new Float32Array(pcm16.length);
+    for (let i = 0; i < pcm16.length; i++) float32[i] = pcm16[i] / 32768.0;
+    const buf = audioCtx.createBuffer(1, float32.length, 24000);
+    buf.getChannelData(0).set(float32);
+    const src = audioCtx.createBufferSource();
+    src.buffer = buf;
+    src.connect(audioCtx.destination);
+    const now = audioCtx.currentTime;
+    if (nextPlayTime < now) nextPlayTime = now + 0.04;
+    src.start(nextPlayTime);
+    nextPlayTime += buf.duration;
+    activeSources.push(src);
+    src.onended = () => {
+      activeSources = activeSources.filter(x => x !== src);
+      if (callActive && activeSources.length === 0) {
+        echoGuardUntil = performance.now() + 180;
+        awaitingAiResponse = false;
+        setVoiceState(isMuted ? 'idle' : 'listening', isMuted ? 'MIC MUTED • TYPE OR UNMUTE' : 'LISTENING • ASK ANY QUESTION');
+        scheduleIdleGuardrail();
+      }
+    };
+    clearIdleGuardrail();
+    setVoiceState('speaking', 'SPEAKING • REAL-TIME STREAM');
+  }
+
+  function playPcm24kChunk(b64) {
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    pushBinaryPcm24k(bytes.buffer);
+  }
+
+  function downsampleTo16kPcm(float32, srcRate) {
+    const ratio = srcRate / 16000;
+    const newLen = Math.max(1, Math.floor(float32.length / ratio));
+    const out = new Int16Array(newLen);
+    for (let i = 0; i < newLen; i++) {
+      const start = Math.floor(i * ratio);
+      const end = Math.min(float32.length, Math.max(start + 1, Math.floor((i + 1) * ratio)));
+      let acc = 0;
+      for (let j = start; j < end; j++) acc += float32[j];
+      const avg = acc / (end - start);
+      const clamped = Math.max(-1, Math.min(1, avg));
+      out[i] = clamped < 0 ? clamped * 0x8000 : clamped * 0x7fff;
+    }
+    return out;
+  }
+
+  async function startMicStreaming() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      isMuted = true;
+      voiceMuteLabel.textContent = 'Mic Unavailable';
+      setVoiceState('idle', 'CONNECTED • TYPE BELOW OR ENABLE MIC');
+      return;
+    }
+    try {
+      micStream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 }
+      });
+      if (!callActive) { micStream.getTracks().forEach(t => t.stop()); return; }
+      if (audioCtx && audioCtx.state === 'suspended') await audioCtx.resume();
+
+      noiseFloor = 0.0035;
+      preRollRing = [];
+      isUserSpeaking = false;
+      let keepAliveTick = 0;
+
+      micSource = audioCtx.createMediaStreamSource(micStream);
+      micProcessor = audioCtx.createScriptProcessor(2048, 1, 1);
+      micProcessor.onaudioprocess = evt => {
+        if (!callActive || isMuted || !liveWs || liveWs.readyState !== WebSocket.OPEN) return;
+        const inputData = evt.inputBuffer.getChannelData(0);
+        let sumSq = 0;
+        for (let i = 0; i < inputData.length; i++) sumSq += inputData[i] * inputData[i];
+        const rms = Math.sqrt(sumSq / inputData.length);
+
+        const pcm16 = downsampleTo16kPcm(inputData, audioCtx.sampleRate);
+        const now = performance.now();
+        const aiPlaying = isAiCurrentlyPlaying() || now < echoGuardUntil;
+        const clampedFloor = Math.min(0.014, noiseFloor);
+        const speechThreshold = aiPlaying
+          ? Math.max(0.055, clampedFloor * 4.5)
+          : Math.max(0.0055, clampedFloor * 2.1);
+
+        if (!isUserSpeaking) {
+          // Adapt ambient noise floor slowly (capped so room noise can never block voice)
+          if (!aiPlaying && rms < speechThreshold) {
+            noiseFloor = Math.min(0.014, noiseFloor * 0.95 + rms * 0.05);
+          }
+          preRollRing.push(pcm16.buffer);
+          if (preRollRing.length > PRE_ROLL_MAX) preRollRing.shift();
+
+          if (rms > speechThreshold) {
+            loudHoldCount += 1;
+            if (!aiPlaying || loudHoldCount >= 2) {
+              isUserSpeaking = true;
+              loudHoldCount = 0;
+              idleCheckinCount = 0;
+              lastVoiceAt = now;
+              clearIdleGuardrail();
+              if (aiPlaying) stopPlaybackQueue();
+              setVoiceState('thinking', 'HEARING YOU...');
+              while (preRollRing.length) {
+                liveWs.send(preRollRing.shift());
+              }
+            }
+          } else {
+            loudHoldCount = 0;
+            // Periodic clean silence heartbeat prevents 1008 inactivity disconnects without feeding fan hiss
+            keepAliveTick += 1;
+            if (!aiPlaying && keepAliveTick % 8 === 0) {
+              liveWs.send(new Int16Array(pcm16.length).buffer);
+            }
+          }
+        } else {
+          liveWs.send(pcm16.buffer);
+          if (rms > speechThreshold * 0.75) {
+            lastVoiceAt = now;
+          } else if (now - lastVoiceAt >= FAST_END_MS) {
+            isUserSpeaking = false;
+            awaitingAiResponse = true;
+            preRollRing = [];
+            liveWs.send(JSON.stringify({ type: 'end_audio' }));
+            setVoiceState('thinking', 'GENERATING SMOOTH REPLY...');
+          }
+        }
+      };
+      micSource.connect(micProcessor);
+      // Connect to a muted gain node to keep ScriptProcessor active without local echo
+      const silentGain = audioCtx.createGain();
+      silentGain.gain.value = 0;
+      micProcessor.connect(silentGain);
+      silentGain.connect(audioCtx.destination);
+    } catch (err) {
+      isMuted = true;
+      voiceMuteLabel.textContent = 'Mic Blocked';
+      setVoiceState('idle', 'MIC BLOCKED • TYPE MESSAGE BELOW');
+    }
+  }
+
+  async function startVoiceCall() {
+    if (callActive) return;
+    callActive = true;
+    isMuted = false;
+    userTranscriptAccum = '';
+    aiTranscriptAccum = '';
+    voiceMuteLabel.textContent = 'Mic Live';
+    voiceMuteBtn.classList.remove('is-listening');
+    voiceAttHolder.innerHTML = '';
+    voiceTranscriptBox.textContent = 'Connecting real-time Gemini Live voice stream...';
+    callBackdrop.classList.add('is-open');
+    callBackdrop.setAttribute('aria-hidden', 'false');
+    quickVoiceBtn.classList.add('is-listening');
+    setVoiceState('thinking', 'CONNECTING • GEMINI LIVE');
+
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    audioCtx = new AudioCtx({ latencyHint: 'interactive' });
+    nextPlayTime = audioCtx.currentTime;
+    if (audioCtx.state === 'suspended') await audioCtx.resume();
+
+    workletNode = null;
+    workletPlaying = false;
+    if (audioCtx.audioWorklet) {
+      try {
+        if (!workletBlobUrl) {
+          workletBlobUrl = URL.createObjectURL(new Blob([PCM_WORKLET_SOURCE], { type: 'application/javascript' }));
+        }
+        await audioCtx.audioWorklet.addModule(workletBlobUrl);
+        workletNode = new AudioWorkletNode(audioCtx, 'pushkar-pcm-player');
+        workletNode.connect(audioCtx.destination);
+        workletNode.port.onmessage = ev => {
+          const d = ev.data || {};
+          if (d.type === 'playback') {
+            workletPlaying = !!d.active;
+            if (callActive && workletPlaying) {
+              clearIdleGuardrail();
+              const s = 1 + (d.level || 0) * 0.14;
+              voiceOrb.style.transform = `scale(${s.toFixed(3)})`;
+              setVoiceState('speaking', 'SPEAKING • STUDIO SMOOTH');
+            } else if (callActive && !workletPlaying) {
+              pendingTurnAudioBytes = 0;
+              voiceOrb.style.transform = '';
+              echoGuardUntil = performance.now() + 180;
+              if (!isUserSpeaking) {
+                awaitingAiResponse = false;
+                setVoiceState(isMuted ? 'idle' : 'listening', isMuted ? 'MIC MUTED • TYPE OR UNMUTE' : 'LISTENING • ASK NEXT QUESTION');
+                scheduleIdleGuardrail();
+              }
+            }
+          }
+        };
+      } catch (e) {
+        workletNode = null;
+      }
+    }
+
+    const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+    liveWs = new WebSocket(`${proto}://${location.host}/ws/voice?fmt=bin`);
+    liveWs.binaryType = 'arraybuffer';
+
+    liveWs.onmessage = evt => {
+      if (!callActive) return;
+      if (evt.data instanceof ArrayBuffer) {
+        clearIdleGuardrail();
+        pendingTurnAudioBytes += evt.data.byteLength;
+        pushBinaryPcm24k(evt.data);
+        return;
+      }
+      const msg = JSON.parse(evt.data);
+      if (msg.type === 'ready') {
+        voiceTelLine.textContent = `Live: ${msg.model} · Complete-Sentence AudioWorklet + 5s Guardrail`;
+        turnCompletedFlag = false;
+        pendingTurnAudioBytes = 0;
+        awaitingAiResponse = !msg.reconnected;
+        if (!msg.reconnected) idleCheckinCount = 0;
+        clearIdleGuardrail();
+        setVoiceState(isMuted ? 'idle' : 'listening', isMuted ? 'MIC MUTED • TYPE OR UNMUTE' : 'LISTENING • SPEAK ANY LANGUAGE');
+        if (!micStream) startMicStreaming();
+      } else if (msg.type === 'audio' && msg.b64) {
+        clearIdleGuardrail();
+        pendingTurnAudioBytes += msg.b64.length;
+        playPcm24kChunk(msg.b64);
+      } else if (msg.type === 'input_transcript' && msg.text) {
+        clearIdleGuardrail();
+        idleCheckinCount = 0;
+        if (turnCompletedFlag) {
+          userTranscriptAccum = '';
+          aiTranscriptAccum = '';
+          turnCompletedFlag = false;
+        }
+        userTranscriptAccum += ' ' + msg.text;
+        aiTranscriptAccum = '';
+        updateTranscriptView();
+      } else if (msg.type === 'output_transcript' && msg.text) {
+        clearIdleGuardrail();
+        if (turnCompletedFlag) {
+          aiTranscriptAccum = '';
+          turnCompletedFlag = false;
+        }
+        aiTranscriptAccum += msg.text;
+        updateTranscriptView();
+      } else if (msg.type === 'attachments' && msg.attachments) {
+        voiceAttHolder.innerHTML = buildAttachmentsHtml(msg.attachments);
+      } else if (msg.type === 'interrupted') {
+        pendingTurnAudioBytes = 0;
+        stopPlaybackQueue();
+        aiTranscriptAccum = '';
+        turnCompletedFlag = false;
+        awaitingAiResponse = false;
+        setVoiceState('listening', 'LISTENING • INTERRUPTED');
+      } else if (msg.type === 'turn_complete') {
+        turnCompletedFlag = true;
+        awaitingAiResponse = false;
+        const hadAudio = pendingTurnAudioBytes > 0;
+        pendingTurnAudioBytes = 0;
+        if (workletNode) {
+          workletNode.port.postMessage({ type: 'flush' });
+        }
+        if (!hadAudio && !isAiCurrentlyPlaying()) {
+          setVoiceState(isMuted ? 'idle' : 'listening', isMuted ? 'MIC MUTED • TYPE OR UNMUTE' : 'LISTENING • ASK NEXT QUESTION');
+          scheduleIdleGuardrail();
+        }
+      } else if (msg.type === 'error') {
+        clearIdleGuardrail();
+        awaitingAiResponse = false;
+        voiceTranscriptBox.textContent = msg.message || 'Voice stream interrupted.';
+        setVoiceState('idle', 'RECONNECT OR USE CHAT');
+      }
+    };
+
+    liveWs.onerror = () => {
+      if (callActive) {
+        voiceTranscriptBox.textContent = 'Voice WebSocket connection interrupted — please retry or use Chat.';
+        setVoiceState('idle', 'CONNECTION ERROR');
+      }
+    };
+
+    liveWs.onclose = () => {
+      clearIdleGuardrail();
+      if (callActive) {
+        voiceTelLine.textContent = 'Session ended — tap End Call & reopen Voice Call to continue';
+        setVoiceState('idle', 'DISCONNECTED • REOPEN TO CALL');
+      }
+    };
+  }
+
+  function endVoiceCall() {
+    callActive = false;
+    clearIdleGuardrail();
+    isUserSpeaking = false;
+    awaitingAiResponse = false;
+    stopPlaybackQueue();
+    if (micProcessor) { try { micProcessor.disconnect(); } catch (e) {} micProcessor = null; }
+    if (micSource) { try { micSource.disconnect(); } catch (e) {} micSource = null; }
+    if (workletNode) { try { workletNode.disconnect(); } catch (e) {} workletNode = null; }
+    if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
+    if (liveWs) { try { liveWs.close(); } catch (e) {} liveWs = null; }
+    if (audioCtx) { try { audioCtx.close(); } catch (e) {} audioCtx = null; }
+    callBackdrop.classList.remove('is-open');
+    callBackdrop.setAttribute('aria-hidden', 'true');
+    quickVoiceBtn.classList.remove('is-listening');
+    setVoiceState('idle', 'ENDED');
+  }
+
+  voiceMuteBtn.addEventListener('click', () => {
+    isMuted = !isMuted;
+    voiceMuteLabel.textContent = isMuted ? 'Muted (Tap)' : 'Mic Live';
+    voiceMuteBtn.classList.toggle('is-listening', isMuted);
+    setVoiceState(isMuted ? 'idle' : 'listening', isMuted ? 'MIC MUTED • TYPE OR UNMUTE' : 'LISTENING • SPEAK ANY LANGUAGE');
+    if (isMuted) {
+      isUserSpeaking = false;
+      clearIdleGuardrail();
+    } else {
+      scheduleIdleGuardrail();
+    }
+  });
+
+  voiceTextForm.addEventListener('submit', e => {
+    e.preventDefault();
+    const txt = (voiceTextInput.value || '').trim();
+    if (!txt || !liveWs || liveWs.readyState !== WebSocket.OPEN) return;
+    voiceTextInput.value = '';
+    clearIdleGuardrail();
+    idleCheckinCount = 0;
+    awaitingAiResponse = true;
+    userTranscriptAccum = txt;
+    aiTranscriptAccum = '';
+    updateTranscriptView();
+    stopPlaybackQueue();
+    setVoiceState('thinking', 'REPLYING FAST...');
+    liveWs.send(JSON.stringify({ type: 'text', text: txt }));
+  });
+
+  voiceEndBtn.addEventListener('click', endVoiceCall);
+  voiceCloseX.addEventListener('click', endVoiceCall);
+  quickVoiceBtn.addEventListener('click', startVoiceCall);
+  micBtn.addEventListener('click', startVoiceCall);
+  openCallBtn.addEventListener('click', () => {
+    setDrawerOpen(false);
+    startVoiceCall();
+  });
+
+  window.startPushkarVoiceCall = startVoiceCall;
+  window.openPushkarAI = function (q) {
+    setDrawerOpen(true);
+    if (q) sendQuery(q);
+  };
+
+  window.analyzeCertificateWithAI = async function (certId) {
+    setDrawerOpen(true);
+    appendMessage('user', `Analyze certificate: <strong>${escapeHtml(certId)}</strong>`);
+    const loading = document.createElement('div');
+    loading.className = 'ai-msg ai-msg-bot';
+    loading.innerHTML = '<div class="ai-msg-body">Running Gemini AI Certificate Verification...</div>';
+    msgList.appendChild(loading);
+    msgList.scrollTop = msgList.scrollHeight;
+
+    try {
+      const res = await fetch('/api/analyze-certificate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cert_id: certId })
+      });
+      const data = await res.json();
+      loading.remove();
+      appendMessage('bot', formatAnswer(data.answer || ''), data.attachments || [], data.telemetry);
+      if (ttsEnabled) {
+        const ttsRes = await fetch('/api/voice-tts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: data.answer || '' })
+        });
+        const ttsData = await ttsRes.json();
+        speakTextInChat(ttsData.audio_b64, ttsData.mime_type, data.answer || '');
+      }
+    } catch (err) {
+      loading.remove();
+      appendMessage('bot', 'Certificate analysis service unavailable right now — please try again shortly.');
+    }
+  };
+
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const val = input.value;
+    input.value = '';
+    sendQuery(val);
+  });
+
+  document.querySelectorAll('.ai-quick-chip').forEach(chip => {
+    chip.addEventListener('click', () => sendQuery(chip.dataset.q || chip.textContent));
+  });
+})();

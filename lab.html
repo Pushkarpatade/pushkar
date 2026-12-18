@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Code &amp; Concept Lab — Pushkar Patade</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Inter+Tight:wght@100..900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <div class="global-motion-stage" aria-hidden="true">
+    <canvas id="scroll-motion-canvas"></canvas>
+    <div class="global-motion-vignette"></div>
+  </div>
+
+  <header class="glancer-nav">
+    <div class="nav-left-cluster">
+      <a href="index.html" class="brand-orb-btn" title="Pushkar Patade Home">
+        <span class="orb-ring"><span class="orb-dot"></span></span>
+      </a>
+      <nav class="nav-pill-group" aria-label="Primary Pages">
+        <a href="index.html" class="g-pill-link">Home</a>
+        <a href="about.html" class="g-pill-link">About</a>
+        <a href="certificates.html" class="g-pill-link">Certifications</a>
+        <a href="projects.html" class="g-pill-link">Projects</a>
+        <a href="lab.html" class="g-pill-link is-active">Code Lab</a>
+        <a href="contact.html" class="g-pill-link">Contact</a>
+      </nav>
+    </div>
+    <div class="nav-right-cluster">
+      <button type="button" class="edition-switch-pill" onclick="togglePortfolioEdition()">
+        <i class="fa-solid fa-circle-half-stroke"></i>
+        <span id="edition-toggle-label">V2 Studio</span>
+      </button>
+      <a href="Pushkar_Patade_Resume.pdf" target="_blank" class="g-cta-pill">
+        <span>Resume PDF</span>
+        <span>&rarr;</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="page-main">
+    <section class="content-section" style="border-top:none;">
+      <div class="container">
+        <div class="intro-glass">
+          <div class="eyebrow"><i class="fa-solid fa-laptop-code"></i> 03 // Coding + Concept Learning Engine</div>
+          <h1 class="section-heading">Beyond Copy-Paste: Understand What Runs</h1>
+          <p class="section-desc">
+            Real production code paired with its underlying systems, zero-trust security, and state-machine mechanics.
+          </p>
+
+          <div class="segmented-bar" id="lab-tabs-bar">
+            <span class="tab-pill-track" id="lab-pill" aria-hidden="true"></span>
+            <button class="seg-btn active" onclick="switchLab('agent', this)">01 // LangGraph + Redis Cache</button>
+            <button class="seg-btn" onclick="switchLab('jwt', this)">02 // Zero-Trust Isolation Forest</button>
+            <button class="seg-btn" onclick="switchLab('vision', this)">03 // Edge Tensor Checkout (SIH)</button>
+          </div>
+        </div>
+
+        <div class="glass-card">
+          <div class="lab-split" style="margin-top:0;">
+            <div class="code-pane">
+              <div style="color:#93c5fd; border-bottom:1px solid rgba(148,163,184,0.22); padding-bottom:8px; margin-bottom:12px;" id="lab-filename">langgraph_redis_eval_agent.py</div>
+              <pre><code id="lab-code-content">class PortfolioLangGraphEngine:
+    def __init__(self, cache: DualLayerCache):
+        self.cache = cache  # Redis + in-memory LRU sub-5ms store
+        self.graph = StateGraph(AgentState)
+
+    async def retrieve_and_cache(self, state: AgentState):
+        if cached := await self.cache.get(state["cache_key"]):
+            return {**state, "cache_status": "HIT", "answer": cached["answer"]}
+
+        # Parallel fan-out cuts retrieval latency across docs & projects
+        certs, projs = await asyncio.gather(
+            find_attachments_async(state["query"]),
+            search_projects_async(state["query"])
+        )
+        return {**state, "cache_status": "MISS", "context": certs + projs}</code></pre>
+            </div>
+
+            <div class="concept-pane">
+              <div>
+                <div class="eyebrow" id="lab-concept-badge">CORE MECHANIC: LANGGRAPH + REDIS CACHE + PARALLEL FAN-OUT</div>
+                <h2 class="card-title" id="lab-concept-title">Low-Latency Agentic AI &amp; AI Evaluation</h2>
+                <p class="card-copy" id="lab-concept-desc" style="margin-bottom:0;">
+                  Repeated queries (12th marks, CGPA, certificates) return in <strong>&lt;5 ms</strong> from the Redis + in-memory cache layer without wasting LLM tokens. Open-ended queries run parallel async context fan-out into Gemini + grounded AI Evaluation scoring.
+                </p>
+              </div>
+              <div style="margin-top:20px; padding-top:14px; border-top:1px solid var(--hairline); font-family:'JetBrains Mono', monospace; font-size:11px; color:var(--accent); font-weight:600;">
+                ARCHITECTURE OVER SYNTAX
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="footer-grid">
+      <div>
+        <h3 style="font-family:'Archivo',sans-serif; font-variation-settings:'wdth' 110, 'wght' 650; font-size:20px; margin-bottom:10px;">PUSHKAR PATADE</h3>
+        <p style="font-size:13.5px; line-height:1.6; color:var(--slate-muted); max-width:300px;">Zero-Trust Security, Agentic AI &amp; Full-Stack Systems.</p>
+      </div>
+      <div>
+        <div class="eyebrow">Pages</div>
+        <ul class="footer-links">
+          <li><a href="index.html">Home (Glancer Front)</a></li>
+          <li><a href="about.html">About &amp; Credentials</a></li>
+          <li><a href="certificates.html">Certifications Vault</a></li>
+          <li><a href="projects.html">Connected Projects</a></li>
+          <li><a href="lab.html">Code &amp; Concept Lab</a></li>
+          <li><a href="contact.html">Contact</a></li>
+        </ul>
+      </div>
+      <div>
+        <div class="eyebrow">Credentials</div>
+        <ul class="footer-links">
+          <li><a href="Pushkar_Patade_Resume.pdf" target="_blank">Resume PDF</a></li>
+          <li><a href="projects/fed-identity/index.html" target="_blank">Live FedID App</a></li>
+        </ul>
+      </div>
+      <div>
+        <div class="eyebrow">Direct</div>
+        <ul class="footer-links">
+          <li><a href="mailto:pushkarpatade97@gmail.com" style="color:var(--ink); font-weight:600;">pushkarpatade97@gmail.com</a></li>
+          <li style="color:var(--slate-muted); font-size:13px;">+91 87883 24519</li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>&copy; 2026 Pushkar Patade. All rights reserved.</span>
+      <a href="index.html" style="color:var(--accent-deep); text-decoration:none; font-weight:600;">&larr; Back to Front Page</a>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+  <script src="ai-widget.js"></script>
+</body>
+</html>

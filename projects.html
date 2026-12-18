@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Production AI &amp; Security Systems — Pushkar Patade</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Inter+Tight:wght@100..900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <div class="global-motion-stage" aria-hidden="true">
+    <canvas id="scroll-motion-canvas"></canvas>
+    <div class="global-motion-vignette"></div>
+  </div>
+
+  <header class="glancer-nav">
+    <div class="nav-left-cluster">
+      <a href="index.html" class="brand-orb-btn" title="Pushkar Patade Home">
+        <span class="orb-ring"><span class="orb-dot"></span></span>
+      </a>
+      <nav class="nav-pill-group" aria-label="Primary Pages">
+        <a href="index.html" class="g-pill-link">Home</a>
+        <a href="about.html" class="g-pill-link">About</a>
+        <a href="certificates.html" class="g-pill-link">Certifications</a>
+        <a href="projects.html" class="g-pill-link is-active">Projects</a>
+        <a href="contact.html" class="g-pill-link">Contact</a>
+      </nav>
+    </div>
+    <div class="nav-right-cluster">
+      <button type="button" class="edition-switch-pill" onclick="togglePortfolioEdition()">
+        <i class="fa-solid fa-circle-half-stroke"></i>
+        <span id="edition-toggle-label">V2 Studio</span>
+      </button>
+      <a href="Pushkar_Patade_Resume.pdf" target="_blank" class="g-cta-pill">
+        <span>Resume PDF</span>
+        <span>&rarr;</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="page-main">
+    <section class="content-section" style="border-top:none;">
+      <div class="container">
+        <div class="intro-glass">
+          <div class="eyebrow"><i class="fa-solid fa-microchip"></i> 02 // Live Deployed Systems &amp; Repositories</div>
+          <h1 class="section-heading">Production AI Systems &amp; Case Studies</h1>
+          <p class="section-desc">
+            Every system built for production latency, deterministic LLM guardrails, verifiable AI evaluation, and scalable cloud deployment—complete with live URLs and GitHub source repositories.
+          </p>
+
+          <div class="segmented-bar" id="projects-filter-bar">
+            <span class="tab-pill-track" id="filter-pill" aria-hidden="true"></span>
+            <button class="seg-btn active" onclick="filterProjects('all', this)">All Projects (8)</button>
+            <button class="seg-btn" onclick="filterProjects('ai', this)">Agentic AI &amp; Vision</button>
+            <button class="seg-btn" onclick="filterProjects('security', this)">LLM Security &amp; ZKP</button>
+            <button class="seg-btn" onclick="filterProjects('fullstack', this)">Full-Stack &amp; Data BI</button>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <!-- 1. EngineerOS -->
+          <div class="glass-card project-card" data-category="ai">
+            <div class="tile-thumb">
+              <img src="assets/projects/engineeros_ai.jpg" alt="EngineerOS Multi-Agent Orchestrator & Redis Cache" />
+            </div>
+            <span class="badge-pill">Live on Render &bull; Agentic AI &amp; Latency</span>
+            <h3 class="card-title">EngineerOS — Multi-Agent Orchestrator &amp; LLM Gateway</h3>
+            <p class="card-copy">
+              Production multi-agent gateway combining LangGraph stateful DAG routing, Upstash Redis semantic caching to cut P99 inference latency, deterministic prompt-injection guardrails, and telemetry observability across React + Vite &amp; Node.js microservices.
+            </p>
+            <div class="tag-row">
+              <span class="tech-chip">LangGraph DAG</span><span class="tech-chip">Upstash Redis Cache</span><span class="tech-chip">LLM Guardrails</span><span class="tech-chip">Node + React</span>
+            </div>
+            <div class="card-links">
+              <a href="https://engineeros-web.onrender.com/" target="_blank" class="btn-pill-primary" style="height:34px; font-size:12px;"><i class="fa-solid fa-globe"></i> Launch Live App &nearr;</a>
+              <a href="https://github.com/Pushkarpatade/engineeros" target="_blank" class="btn-pill-outline" style="height:34px; font-size:12px;"><i class="fa-brands fa-github"></i> GitHub Repo</a>
+            </div>
+          </div>
+
+          <!-- 2. VisionCheckout AI -->
+          <div class="glass-card project-card" data-category="ai">
+            <div class="tile-thumb">
+              <img src="assets/projects/visioncheckout.jpg" alt="VisionCheckout Retail & Grocery Computer Vision" />
+            </div>
+            <span class="badge-pill">Live on Render &bull; SIH ’25 Retail &amp; Grocery CV</span>
+            <h3 class="card-title">VisionCheckout AI — Autonomous Retail Billing</h3>
+            <p class="card-copy">
+              Real-time retail &amp; grocery self-checkout system eliminating manual barcode scans via multi-product YOLOv8 + OpenCV object detection, spatial IoU occlusion anti-tampering, dynamic 3-tier pricing, and hardware weight-sensor fusion.
+            </p>
+            <div class="tag-row">
+              <span class="tech-chip">YOLOv8 + OpenCV</span><span class="tech-chip">FastAPI Inference</span><span class="tech-chip">Sensor Fusion</span><span class="tech-chip">PyTorch</span>
+            </div>
+            <div class="card-links">
+              <a href="https://vision-auto-billing.onrender.com/" target="_blank" class="btn-pill-primary" style="height:34px; font-size:12px;"><i class="fa-solid fa-globe"></i> Launch Live App &nearr;</a>
+              <a href="https://github.com/Pushkarpatade/vision-auto-billing" target="_blank" class="btn-pill-outline" style="height:34px; font-size:12px;"><i class="fa-brands fa-github"></i> GitHub Repo</a>
+              <a href="assets/hackathon/SIH_2025_Vision_Auto_Billing_ThunderForge.pdf" target="_blank" class="btn-pill-outline" style="height:34px; font-size:12px;"><i class="fa-solid fa-file-pdf"></i> Pitch PDF</a>
+            </div>
+          </div>
+
+          <!-- 3. BharatAgentic MSME AgentOS -->
+          <div class="glass-card project-card" data-category="ai">
+            <div class="tile-thumb">
+              <img src="assets/projects/sentinel_agents.jpg" alt="BharatAgentic MSME AgentOS" />
+            </div>
+            <span class="badge-pill">Live on Render &bull; Autonomous Enterprise RAG</span>
+            <h3 class="card-title">BharatAgentic MSME AgentOS</h3>
+            <p class="card-copy">
+              Multi-agent intelligence system automating MSME scheme eligibility, GST compliance verification, and grounded RAG retrieval using Groq ultra-fast inference, Qdrant vector indexing, and self-correcting AI evaluation loops.
+            </p>
+            <div class="tag-row">
+              <span class="tech-chip">Python + Groq</span><span class="tech-chip">Qdrant RAG</span><span class="tech-chip">Eval Verification</span><span class="tech-chip">Streamlit</span>
+            </div>
+            <div class="card-links">
+              <a href="https://bharat-msme-agentos.onrender.com/" target="_blank" class="btn-pill-primary" style="height:34px; font-size:12px;"><i class="fa-solid fa-globe"></i> Launch Live App &nearr;</a>
+              <a href="https://github.com/Pushkarpatade/BHARAT-AGENTIC-2026" target="_blank" class="btn-pill-outline" style="height:34px; font-size:12px;"><i class="fa-brands fa-github"></i> BharatAgentic Repo</a>
+              <a href="https://github.com/Pushkarpatade/MSMSE-AI-AGENT" target="_blank" class="btn-pill-outline" style="height:34px; font-size:12px;"><i class="fa-solid fa-robot"></i> Core Agent Repo</a>
+            </div>
+          </div>
+
+          <!-- 4. SentinelAI -->
+          <div class="glass-card project-card" data-category="security">
+            <div class="tile-thumb">
+              <img src="assets/projects/sentinel_agents.jpg" alt="SentinelAI Autonomous Cyber Defense & SIEM" />
+            </div>
+            <span class="badge-pill">Live on Render &bull; AI-Driven SOC &amp; LLM Safety</span>
+            <h3 class="card-title">SentinelAI — Autonomous AI Cyber Defense</h3>
+            <p class="card-copy">
+              Autonomous SOC triage engine fusing Suricata &amp; Wazuh security telemetry with LangGraph investigation workflows, VirusTotal enrichment, OCSF normalization, and Qdrant runbook RAG for automated incident containment.
+            </p>
+            <div class="tag-row">
+              <span class="tech-chip">FastAPI</span><span class="tech-chip">LangGraph SOC</span><span class="tech-chip">Suricata / Wazuh</span><span class="tech-chip">React 18</span>
+            </div>
+            <div class="card-links">
+              <a href="https://sentinelai-soc.onrender.com/" target="_blank" class="btn-pill-primary" style="height:34px; font-size:12px;"><i class="fa-solid fa-globe"></i> Launch Live App &nearr;</a>
+              <a href="https://github.com/Pushkarpatade/sentinelai" target="_blank" class="btn-pill-outline" style="height:34px; font-size:12px;"><i class="fa-brands fa-github"></i> SentinelAI Repo</a>
+              <a href="https://github.com/Pushkarpatade/PBL-SENTINEL-AI" target="_blank" class="btn-pill-outline" style="height:34px; font-size:12px;"><i class="fa-solid fa-code-branch"></i> Core Repo</a>
+            </div>
+          </div>
+
+          <!-- 5. FedID ZKP -->
+          <div class="glass-card project-card" data-category="security">
+            <div class="tile-thumb">
+              <img src="assets/projects/fedid_zkp.jpg" alt="FedID Zero-Knowledge Proof Cryptography Shield" />
+            </div>
+            <span class="badge-pill">Live ZKP Portal &bull; Privacy Cryptography</span>
+            <h3 class="card-title">FedID — Federal Identity &amp; ZKP Platform</h3>
+            <p class="card-copy">
+              Decentralized Zero-Knowledge Proof (ZKP) identity verification architecture built with React, Node.js, Solidity Smart Contracts &amp; MongoDB—proving trust attributes without exposing raw PII.
+            </p>
+            <div class="tag-row">
+              <span class="tech-chip">Zero-Knowledge Proofs</span><span class="tech-chip">Solidity</span><span class="tech-chip">React + Node</span><span class="tech-chip">MongoDB</span>
+            </div>
+            <div class="card-links">
+              <a href="projects/fed-identity/index.html" target="_blank" class="btn-pill-primary" style="height:34px; font-size:12px;"><i class="fa-solid fa-rocket"></i> Launch Live FedID &nearr;</a>
+              <a href="https://github.com/Pushkarpatade/fed-idnetity" target="_blank" class="btn-pill-outline" style="height:34px; font-size:12px;"><i class="fa-brands fa-github"></i> fed-idnetity Repo</a>
+              <a href="https://github.com/Pushkarpatade/fed-id" target="_blank" class="btn-pill-outline" style="height:34px; font-size:12px;"><i class="fa-brands fa-github"></i> fed-id Repo</a>
+            </div>
+          </div>
+
+          <!-- 6. TravelPilot -->
+          <div class="glass-card project-card" data-category="ai">
+            <div class="tile-thumb">
+              <img src="assets/projects/engineeros_ai.jpg" alt="TravelPilot Autonomous Multi-Agent Orchestrator" />
+            </div>
+            <span class="badge-pill">Live on Render &bull; Multi-Tool Orchestrator</span>
+            <h3 class="card-title">TravelPilot — Autonomous Multi-Agent Planner</h3>
+            <p class="card-copy">
+              Tool-calling multi-agent planner solving real-time routing constraints, structured output validation, and autonomous API execution flows with low-latency caching.
+            </p>
+            <div class="tag-row">
+              <span class="tech-chip">Python</span><span class="tech-chip">Multi-Agent LLM</span><span class="tech-chip">Structured Tooling</span>
+            </div>
+            <div class="card-links">
+              <a href="https://travel-agent-final99.onrender.com/" target="_blank" class="btn-pill-primary" style="height:34px; font-size:12px;"><i class="fa-solid fa-globe"></i> Launch Live App &nearr;</a>
+              <a href="https://github.com/Pushkarpatade/travel-agent-final99" target="_blank" class="btn-pill-outline" style="height:34px; font-size:12px;"><i class="fa-brands fa-github"></i> GitHub Repo</a>
+            </div>
+          </div>
+
+          <!-- 7. IJCRT Research Engine -->
+          <div class="glass-card project-card" data-category="security">
+            <div class="tile-thumb">
+              <img src="assets/certificates/ijcrt_research_certificate.png" alt="IJCRT Published Zero-Trust Research" />
+            </div>
+            <span class="badge-pill">2 IJCRT Research Papers &bull; Applied ML</span>
+            <h3 class="card-title">AI-Driven Zero-Trust Identity Risk Engine</h3>
+            <p class="card-copy">
+              Co-authored 2 published research papers in IJCRT introducing real-time Random Forest &amp; Isolation Forest behavioral anomaly risk scoring in FastAPI for automated JWT/session revocation.
+            </p>
+            <div class="tag-row">
+              <span class="tech-chip">FastAPI</span><span class="tech-chip">Random Forest</span><span class="tech-chip">Isolation Forest</span><span class="tech-chip">IAM</span>
+            </div>
+            <div class="card-links">
+              <a href="https://ijcrt.org/author_details.php?name=Pushkar%20Patade&slot=3" target="_blank" class="btn-pill-primary" style="height:34px; font-size:12px;"><i class="fa-solid fa-book-open"></i> IJCRT Author (2 Papers) &nearr;</a>
+              <a href="https://github.com/Pushkarpatade/PBL-AI-driven-identity-risk-and-adaptive-access-engine" target="_blank" class="btn-pill-outline" style="height:34px; font-size:12px;"><i class="fa-brands fa-github"></i> GitHub Repo</a>
+            </div>
+          </div>
+
+          <!-- 8. Data Science, SQL & Power BI -->
+          <div class="glass-card project-card" data-category="fullstack">
+            <div class="tile-thumb">
+              <img src="assets/projects/engineeros_ai.jpg" alt="MERN Full-Stack and Data BI Analytics" />
+            </div>
+            <span class="badge-pill">Top 2% SQL (100%) &bull; Power BI &amp; MERN</span>
+            <h3 class="card-title">Full-Stack MERN &amp; Applied Data BI Systems</h3>
+            <p class="card-copy">
+              Production React, Node.js, Express &amp; MongoDB applications built during Vidhyashala (upGrad) alongside high-throughput SQL modeling (100% Distinction) and Power BI executive analytics.
+            </p>
+            <div class="tag-row">
+              <span class="tech-chip">MERN Stack</span><span class="tech-chip">Power BI</span><span class="tech-chip">SQL Top 2%</span><span class="tech-chip">REST APIs</span>
+            </div>
+            <div class="card-links">
+              <a href="assets/certificates/Pushkar_Patade_SQL_and_PowerBI_Certificates_HD.pdf" target="_blank" class="btn-pill-primary" style="height:34px; font-size:12px;"><i class="fa-solid fa-certificate"></i> SQL &amp; Power BI Certs</a>
+              <a href="https://github.com/Pushkarpatade/POWER-BI-AND-SQL-CERTFICTAE" target="_blank" class="btn-pill-outline" style="height:34px; font-size:12px;"><i class="fa-brands fa-github"></i> GitHub Cert Repo</a>
+              <a href="https://github.com/Pushkarpatade" target="_blank" class="btn-pill-outline" style="height:34px; font-size:12px;"><i class="fa-brands fa-github"></i> Profile</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="footer-grid">
+      <div>
+        <h3 style="font-family:'Archivo',sans-serif; font-variation-settings:'wdth' 110, 'wght' 650; font-size:20px; margin-bottom:10px;">PUSHKAR PATADE</h3>
+        <p style="font-size:13.5px; line-height:1.6; color:var(--slate-muted); max-width:300px;">AI/ML, Agentic AI, LLM Security &amp; Applied Data Science.</p>
+      </div>
+      <div>
+        <div class="eyebrow">Pages</div>
+        <ul class="footer-links">
+          <li><a href="index.html">Home (Glancer Front)</a></li>
+          <li><a href="about.html">About &amp; Credentials</a></li>
+          <li><a href="certificates.html">Certifications Vault</a></li>
+          <li><a href="projects.html">Connected Projects</a></li>
+          <li><a href="contact.html">Contact</a></li>
+        </ul>
+      </div>
+      <div>
+        <div class="eyebrow">Verified Links</div>
+        <ul class="footer-links">
+          <li><a href="Pushkar_Patade_Resume.pdf" target="_blank">Resume PDF</a></li>
+          <li><a href="https://ijcrt.org/author_details.php?name=Pushkar%20Patade&slot=3" target="_blank">IJCRT Profile (2 Papers)</a></li>
+          <li><a href="https://travel-agent-final99.onrender.com/" target="_blank">TravelPilot Live</a></li>
+          <li><a href="projects/fed-identity/index.html" target="_blank">Live FedID App</a></li>
+        </ul>
+      </div>
+      <div>
+        <div class="eyebrow">Direct</div>
+        <ul class="footer-links">
+          <li><a href="mailto:pushkarpatade97@gmail.com" style="color:var(--ink); font-weight:600;">pushkarpatade97@gmail.com</a></li>
+          <li style="color:var(--slate-muted); font-size:13px;">+91 87883 24519</li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>&copy; 2026 Pushkar Patade. All rights reserved.</span>
+      <a href="index.html" style="color:var(--accent-deep); text-decoration:none; font-weight:600;">&larr; Back to Front Page</a>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+  <script src="ai-widget.js"></script>
+</body>
+</html>

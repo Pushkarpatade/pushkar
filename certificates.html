@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Certifications &amp; AI Analysis — Pushkar Patade</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Inter+Tight:wght@100..900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <div class="global-motion-stage" aria-hidden="true">
+    <canvas id="scroll-motion-canvas"></canvas>
+    <div class="global-motion-vignette"></div>
+  </div>
+
+  <header class="glancer-nav">
+    <div class="nav-left-cluster">
+      <a href="index.html" class="brand-orb-btn" title="Pushkar Patade Home">
+        <span class="orb-ring"><span class="orb-dot"></span></span>
+      </a>
+      <nav class="nav-pill-group" aria-label="Primary Pages">
+        <a href="index.html" class="g-pill-link">Home</a>
+        <a href="about.html" class="g-pill-link">About</a>
+        <a href="certificates.html" class="g-pill-link is-active">Certifications</a>
+        <a href="projects.html" class="g-pill-link">Projects</a>
+        <a href="contact.html" class="g-pill-link">Contact</a>
+      </nav>
+    </div>
+    <div class="nav-right-cluster">
+      <button type="button" class="edition-switch-pill" onclick="togglePortfolioEdition()">
+        <i class="fa-solid fa-circle-half-stroke"></i>
+        <span id="edition-toggle-label">V2 Studio</span>
+      </button>
+      <a href="Pushkar_Patade_Resume.pdf" target="_blank" class="g-cta-pill">
+        <span>Resume PDF</span>
+        <span>&rarr;</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="page-main">
+    <section class="content-section" style="border-top:none;">
+      <div class="container">
+        <div class="intro-glass">
+          <div class="eyebrow"><i class="fa-solid fa-shield-check"></i> Verified Credentials Vault &bull; AI Analyzer</div>
+          <h1 class="section-heading">Certifications, Marksheets &amp; AI Analysis</h1>
+          <p class="section-desc">
+            Every official marksheet, ML/MERN internship certificate, IJCRT publication, SQL/Power BI distinction, hackathon award, and showcase clip in one place. Click <strong>AI Analyze ✨</strong> on any card to run an instant LangGraph + Gemini verification breakdown.
+          </p>
+
+          <div class="segmented-bar" id="certs-filter-bar">
+            <span class="tab-pill-track" id="certs-pill" aria-hidden="true"></span>
+            <button class="seg-btn active" onclick="filterCertificates('all', this)">All Credentials (13)</button>
+            <button class="seg-btn" onclick="filterCertificates('education', this)">Marksheets &amp; Resume</button>
+            <button class="seg-btn" onclick="filterCertificates('internship', this)">Internships &amp; Research</button>
+            <button class="seg-btn" onclick="filterCertificates('technical', this)">SQL &amp; Security</button>
+            <button class="seg-btn" onclick="filterCertificates('hackathon', this)">Hackathons &amp; Videos</button>
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <!-- 1. Class 12th Marksheet -->
+          <div class="glass-card cert-card" data-category="education">
+            <div class="tile-thumb">
+              <img src="assets/certificates/vault/cbse_12th_marksheet_2023.jpg" alt="CBSE Class 12th Marksheet 2023" />
+            </div>
+            <span class="badge-pill">CBSE 2023 &bull; Saved 69.9% (69.2%)</span>
+            <h3 class="card-title">Class 12th Senior School Marksheet</h3>
+            <p class="card-copy">Modern English School (CBSE Code 30427, Roll No: 15622916). Saved 69.9% / Official 346/500 (69.2%) — PASS.</p>
+            <div class="card-links">
+              <a href="assets/certificates/vault/cbse_12th_marksheet_2023.jpg" target="_blank" class="btn-pill-outline" style="height:34px; font-size:12px;">View Image</a>
+              <button type="button" class="btn-pill-primary" style="height:34px; font-size:12px;" onclick="analyzeCertificateWithAI('class_12')"><i class="fa-solid fa-sparkles"></i> AI Analyze</button>
+            </div>
+          </div>
+
+          <!-- 2. Class 10th Marksheet -->
+          <div class="glass-card cert-card" data-category="education">
+            <div class="tile-thumb">
+              <img src="assets/certificates/vault/cbse_10th_marksheet_2021.jpg" alt="CBSE Class 10th Marksheet 2021" />
+            </div>
+            <span class="badge-pill">CBSE 2021 &bull; 91.4% (457/500)</span>
+            <h3 class="card-title">Class 10th Secondary Marksheet</h3>
+            <p class="card-copy">Kukadi Valley Public School, Junnar (Roll No: 15156550). English 93, Hindi 95, Maths 87, Science 87, Social 95.</p>
+            <div class="card-links">
+              <a href="assets/certificates/vault/cbse_10th_marksheet_2021.jpg" target="_blank" class="btn-pill-outline" style="height:34px; font-size:12px;">View Image</a>
+              <button type="button" class="btn-pill-primary" style="height:34px; font-size:12px;" onclick="analyzeCertificateWithAI('class_10')"><i class="fa-solid fa-sparkles"></i> AI Analyze</button>
+            </div>
+          </div>
+
+          <!-- 3. Resume PDF -->
+          <div class="glass-card cert-card" data-category="education">
+            <div class="tile-thumb" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; background:linear-gradient(135deg,#0f172a 0%,#1e3a8a 100%); color:#f8fafc;">
+              <i class="fa-solid fa-file-pdf" style="font-size:38px; color:#60a5fa;"></i>
+              <span style="font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:0.08em; opacity:0.9;">PUSHKAR_PATADE_RESUME.PDF</span>
+            </div>
+            <span class="badge-pill">Master PDF &bull; 2026 Updated</span>
+            <h3 class="card-title">Updated AI &amp; Security Resume</h3>
+            <p class="card-copy">Complete MIT ADT CGPA 7.28 dossier, internships, AI Evaluation/Agentic projects, SQL Top 2% &amp; Power BI credentials.</p>
+            <div class="card-links">
+              <a href="Pushkar_Patade_Resume.pdf" target="_blank" class="btn-pill-outline" style="height:34px; font-size:12px;">Open PDF &nearr;</a>
+              <button type="button" class="btn-pill-primary" style="height:34px; font-size:12px;" onclick="analyzeCertificateWithAI('resume')"><i class="fa-solid fa-sparkles"></i> AI Analyze</button>
+            </div>
+          </div>
+
+          <!-- 4. Alpha Innovation ML Internship -->
+          <div class="glass-card cert-card" data-category="internship">
+            <div class="tile-thumb">
+              <img src="assets/certificates/vault/alpha_innovation_ml_internship.jpg" alt="Alpha Innovation ML Internship Certificate" />
+            </div>
+            <span class="badge-pill">ID: NhdIEJDg33 &bull; Jul–Sep 2025</span>
+            <h3 class="card-title">Machine Learning Intern — Alpha Innovation</h3>
+            <p class="card-copy">Verified ML internship (UID: ALPH07ML068) building &amp; evaluating predictive ML workflows and data pipelines.</p>
+            <div class="card-links">
+              <a href="assets/certificates/vault/alpha_innovation_ml_internship.jpg" target="_blank" class="btn-pill-outline" style="height:34px; font-size:12px;">View Cert</a>
+              <button type="button" class="btn-pill-primary" style="height:34px; font-size:12px;" onclick="analyzeCertificateWithAI('alpha_ml')"><i class="fa-solid fa-sparkles"></i> AI Analyze</button>
+            </div>
+          </div>
+
+          <!-- 5. Vidhyashala upGrad MERN -->
+          <div class="glass-card cert-card" data-category="internship">
+            <div class="tile-thumb">
+              <img src="assets/certificates/vault/vidhyashala_upgrad_mern_internship.jpg" alt="Vidhyashala upGrad MERN Internship" />
+            </div>
+            <span class="badge-pill">Cert No: VID24564 &bull; Jun–Jul 2025</span>
+            <h3 class="card-title">MERN Stack Intern — Vidhyashala (upGrad)</h3>
+            <p class="card-copy">ISO-9001 certified full-stack React, Node.js, Express &amp; MongoDB web engineering internship.</p>
+            <div class="card-links">
+              <a href="assets/certificates/vault/vidhyashala_upgrad_mern_internship.jpg" target="_blank" class="btn-pill-outline" style="height:34px; font-size:12px;">View Cert</a>
+              <button type="button" class="btn-pill-primary" style="height:34px; font-size:12px;" onclick="analyzeCertificateWithAI('vidhyashala_mern')"><i class="fa-solid fa-sparkles"></i> AI Analyze</button>
+            </div>
+          </div>
+
+          <!-- 6. IJCRT Research Paper -->
+          <div class="glass-card cert-card" data-category="internship">
+            <div class="tile-thumb">
+              <img src="assets/certificates/ijcrt_research_certificate.png" alt="IJCRT Research Paper Certificate" />
+            </div>
+            <span class="badge-pill">2 Published Papers &bull; IJCRT</span>
+            <h3 class="card-title">IJCRT Published Research Papers (2 Papers)</h3>
+            <p class="card-copy">Peer-reviewed author on FastAPI + Random Forest + Isolation Forest Zero-Trust risk scoring, OCSF/SIEM &amp; applied AI systems.</p>
+            <div class="card-links">
+              <a href="https://ijcrt.org/author_details.php?name=Pushkar%20Patade&slot=3" target="_blank" rel="noopener" class="btn-pill-outline" style="height:34px; font-size:12px;">IJCRT Author &nearr;</a>
+              <a href="assets/certificates/Pushkar_Patade_Research_Paper_Certificate.pdf" target="_blank" class="btn-pill-outline" style="height:34px; font-size:12px;">Cert PDF</a>
+              <button type="button" class="btn-pill-primary" style="height:34px; font-size:12px;" onclick="analyzeCertificateWithAI('ijcrt')"><i class="fa-solid fa-sparkles"></i> AI Analyze</button>
+            </div>
+          </div>
+
+          <!-- 7. SQL Top 2% & Power BI -->
+          <div class="glass-card cert-card" data-category="technical">
+            <div class="tile-thumb">
+              <img src="assets/projects/engineeros_ai.jpg" alt="SQL Top 2% and Power BI Certified" />
+            </div>
+            <span class="badge-pill">Top 2% (100%) &bull; SOA-SQL-V8KZ-DKBK</span>
+            <h3 class="card-title">SQL Distinction &amp; Power BI Certs</h3>
+            <p class="card-copy">100% SQL Fundamentals (Science of Apps) + Power BI Certification (ID: IO-PBI-DLT4KEZM) + Google Cybersecurity &amp; Infosec Python.</p>
+            <div class="card-links">
+              <a href="assets/certificates/Pushkar_Patade_SQL_and_PowerBI_Certificates_HD.pdf" target="_blank" class="btn-pill-outline" style="height:34px; font-size:12px;">HD PDF &nearr;</a>
+              <button type="button" class="btn-pill-primary" style="height:34px; font-size:12px;" onclick="analyzeCertificateWithAI('sql_pbi')"><i class="fa-solid fa-sparkles"></i> AI Analyze</button>
+            </div>
+          </div>
+
+          <!-- 8. Ciphathon '26 -->
+          <div class="glass-card cert-card" data-category="hackathon">
+            <div class="tile-thumb">
+              <img src="assets/certificates/vault/ciphathon_26_mit_wpu.jpg" alt="Ciphathon 26 MIT WPU Certificate" />
+            </div>
+            <span class="badge-pill">MIT-WPU &bull; Mar 2026</span>
+            <h3 class="card-title">Ciphathon ’26 National Cyber CTF</h3>
+            <p class="card-copy">24-Hour National Cybersecurity Hackathon &amp; CTF organized by MIT-WPU School of CSE with HackX &amp; IEEE.</p>
+            <div class="card-links">
+              <a href="assets/certificates/vault/ciphathon_26_mit_wpu.jpg" target="_blank" class="btn-pill-outline" style="height:34px; font-size:12px;">View Cert</a>
+              <button type="button" class="btn-pill-primary" style="height:34px; font-size:12px;" onclick="analyzeCertificateWithAI('ciphathon')"><i class="fa-solid fa-sparkles"></i> AI Analyze</button>
+            </div>
+          </div>
+
+          <!-- 9. Ignisia '26 -->
+          <div class="glass-card cert-card" data-category="hackathon">
+            <div class="tile-thumb">
+              <img src="assets/certificates/vault/ignisia_26_mit_wpu.jpg" alt="Ignisia 26 AI Hackathon Certificate" />
+            </div>
+            <span class="badge-pill">National AI Hackathon &bull; Nov 2026</span>
+            <h3 class="card-title">Ignisia ’26 — Team ADT Automators</h3>
+            <p class="card-copy">National Level AI Hackathon organized by MIT-WPU Pune; building automated agentic AI problem solvers.</p>
+            <div class="card-links">
+              <a href="assets/certificates/vault/ignisia_26_mit_wpu.jpg" target="_blank" class="btn-pill-outline" style="height:34px; font-size:12px;">View Cert</a>
+              <button type="button" class="btn-pill-primary" style="height:34px; font-size:12px;" onclick="analyzeCertificateWithAI('ignisia')"><i class="fa-solid fa-sparkles"></i> AI Analyze</button>
+            </div>
+          </div>
+
+          <!-- 10. MIT-ADT AI Grand Challenge -->
+          <div class="glass-card cert-card" data-category="hackathon">
+            <div class="tile-thumb">
+              <img src="assets/certificates/vault/mit_adt_ai_grand_challenge_2026.jpg" alt="MIT-ADT AI Grand Challenge 2026" />
+            </div>
+            <span class="badge-pill">MIT ADT &bull; Team Neural Nexus</span>
+            <h3 class="card-title">MIT-ADT AI Grand Challenge 2026</h3>
+            <p class="card-copy">University-wide AI Grand Challenge organized by MIT Art, Design &amp; Technology University, Pune.</p>
+            <div class="card-links">
+              <a href="assets/certificates/vault/mit_adt_ai_grand_challenge_2026.jpg" target="_blank" class="btn-pill-outline" style="height:34px; font-size:12px;">View Cert</a>
+              <button type="button" class="btn-pill-primary" style="height:34px; font-size:12px;" onclick="analyzeCertificateWithAI('mit_adt_grand')"><i class="fa-solid fa-sparkles"></i> AI Analyze</button>
+            </div>
+          </div>
+
+          <!-- 11. Agentic AI Product Space (Nov & Oct) -->
+          <div class="glass-card cert-card" data-category="hackathon">
+            <div class="tile-thumb">
+              <img src="assets/certificates/vault/unstop_agentic_ai_nov26.jpg" alt="Agentic AI Hackathon Certificate" />
+            </div>
+            <span class="badge-pill">Product Space &bull; Oct &amp; Nov 2026</span>
+            <h3 class="card-title">Agentic AI Hackathons (Team SYNC &amp; Solo)</h3>
+            <p class="card-copy">Two Unstop Agentic AI Hackathons organized by Product Space focused on multi-agent orchestration &amp; tool use.</p>
+            <div class="card-links">
+              <a href="assets/certificates/vault/unstop_agentic_ai_oct26.jpg" target="_blank" class="btn-pill-outline" style="height:34px; font-size:12px;">Oct Cert</a>
+              <button type="button" class="btn-pill-primary" style="height:34px; font-size:12px;" onclick="analyzeCertificateWithAI('agentic_ai_nov')"><i class="fa-solid fa-sparkles"></i> AI Analyze</button>
+            </div>
+          </div>
+
+          <!-- 12. SIH '25 & Team Photo -->
+          <div class="glass-card cert-card" data-category="hackathon">
+            <div class="tile-thumb">
+              <img src="assets/projects/visioncheckout.jpg" alt="SIH 25 VisionCheckout Retail AI Prototype" />
+            </div>
+            <span class="badge-pill">SIH ’25 &bull; Team Thunder Forge</span>
+            <h3 class="card-title">Smart India Hackathon VisionCheckout</h3>
+            <p class="card-copy">YOLOv8 + OpenCV + Sensor-Fusion multi-product edge detection system pitch deck &amp; team build session.</p>
+            <div class="card-links">
+              <a href="assets/hackathon/SIH_2025_Vision_Auto_Billing_ThunderForge.pdf" target="_blank" class="btn-pill-outline" style="height:34px; font-size:12px;">Pitch PDF</a>
+              <button type="button" class="btn-pill-primary" style="height:34px; font-size:12px;" onclick="analyzeCertificateWithAI('sih_25')"><i class="fa-solid fa-sparkles"></i> AI Analyze</button>
+            </div>
+          </div>
+
+          <!-- 13. Uploaded Hackathon / Showcase Videos -->
+          <div class="glass-card cert-card" data-category="hackathon">
+            <div class="tile-thumb" style="background:#0f172a;">
+              <video src="assets/certificates/vault/showcase_clip_1.mp4" controls muted playsinline style="width:100%; height:100%; object-fit:cover;"></video>
+            </div>
+            <span class="badge-pill">Live Demo Clips &bull; MP4</span>
+            <h3 class="card-title">Hackathon &amp; Build Video Glimpses</h3>
+            <p class="card-copy">Two recorded showcase clips from real hackathon demos and hardware/AI testing sessions.</p>
+            <div class="card-links">
+              <a href="assets/certificates/vault/showcase_clip_1.mp4" target="_blank" class="btn-pill-outline" style="height:34px; font-size:12px;">Clip 1</a>
+              <a href="assets/certificates/vault/showcase_clip_2.mp4" target="_blank" class="btn-pill-outline" style="height:34px; font-size:12px;">Clip 2</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="footer-grid">
+      <div>
+        <h3 style="font-family:'Archivo',sans-serif; font-variation-settings:'wdth' 110, 'wght' 650; font-size:20px; margin-bottom:10px;">PUSHKAR PATADE</h3>
+        <p style="font-size:13.5px; line-height:1.6; color:var(--slate-muted); max-width:300px;">AI/ML, Agentic AI, LLM Security &amp; Low-Latency Systems.</p>
+      </div>
+      <div>
+        <div class="eyebrow">Pages</div>
+        <ul class="footer-links">
+          <li><a href="index.html">Home</a></li>
+          <li><a href="about.html">About</a></li>
+          <li><a href="certificates.html">Certifications</a></li>
+          <li><a href="projects.html">Projects</a></li>
+          <li><a href="contact.html">Contact</a></li>
+        </ul>
+      </div>
+      <div>
+        <div class="eyebrow">Credentials</div>
+        <ul class="footer-links">
+          <li><a href="Pushkar_Patade_Resume.pdf" target="_blank">Resume PDF</a></li>
+          <li><a href="assets/certificates/vault/cbse_12th_marksheet_2023.jpg" target="_blank">12th Marksheet</a></li>
+          <li><a href="assets/certificates/vault/cbse_10th_marksheet_2021.jpg" target="_blank">10th Marksheet</a></li>
+        </ul>
+      </div>
+      <div>
+        <div class="eyebrow">Direct</div>
+        <ul class="footer-links">
+          <li><a href="mailto:pushkarpatade97@gmail.com" style="color:var(--ink); font-weight:600;">pushkarpatade97@gmail.com</a></li>
+          <li style="color:var(--slate-muted); font-size:13px;">+91 87883 24519</li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>&copy; 2026 Pushkar Patade. All rights reserved.</span>
+      <a href="index.html" style="color:var(--accent-deep); text-decoration:none; font-weight:600;">&larr; Back to Front Page</a>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+  <script src="ai-widget.js"></script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+.env
+.env.*
+__pycache__/
+*.pyc
+agent_backend/__pycache__/
+agent_backend/inquiries.json
+index_pre_orvante_backup.html
+.DS_Store
