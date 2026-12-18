@@ -22,19 +22,65 @@ function pad(n) {
   return String(n).padStart(3, '0');
 }
 
+let stopFrameQueue = false;
+
+function paintCanvasBackdrop(targetCanvas, targetCtx) {
+  if (!targetCanvas || !targetCtx) return;
+  targetCtx.fillStyle = activeEdition === 'v2' ? '#162032' : '#dbe2ea';
+  targetCtx.fillRect(0, 0, targetCanvas.width, targetCanvas.height);
+}
+
+function loadSingleFrame(key, idx) {
+  const ed = EDITIONS[key];
+  if (!ed || idx < 1 || idx > ed.total) return Promise.resolve();
+  if (ed.images[idx - 1]) return Promise.resolve();
+  return new Promise(resolve => {
+    const img = new Image();
+    img.decoding = 'async';
+    ed.images[idx - 1] = img;
+    let settled = false;
+    const done = () => { if (!settled) { settled = true; resolve(); } };
+    img.onload = () => {
+      if (key === activeEdition && Math.abs((idx - 1) - Math.round(currentFrame)) <= 2) {
+        render(Math.round(currentFrame));
+      }
+      done();
+    };
+    img.onerror = done;
+    img.src = `${ed.folder}/ezgif-frame-${pad(idx)}.jpg`;
+  });
+}
+
 function preloadEdition(key) {
   const ed = EDITIONS[key];
   if (!ed || ed.preloaded) return;
   ed.preloaded = true;
-  for (let i = 1; i <= ed.total; i++) {
-    const img = new Image();
-    img.src = `${ed.folder}/ezgif-frame-${pad(i)}.jpg`;
-    img.onload = () => {
-      if (key === activeEdition && Math.abs((i - 1) - Math.round(currentFrame)) <= 1) {
-        render(Math.round(currentFrame));
-      }
+
+  // 1. Load frame #1 immediately so hero paints crisp right away without choking bandwidth
+  loadSingleFrame(key, 1).then(() => {
+    if (key === activeEdition) render(0);
+  });
+
+  // 2. Defer remaining frames until after window.load with max 3 concurrent requests
+  const startStream = () => {
+    if (stopFrameQueue) return;
+    const order = [];
+    for (let i = 2; i <= ed.total; i += 2) order.push(i);
+    for (let i = 3; i <= ed.total; i += 2) order.push(i);
+    let cursor = 0;
+    const workers = 3;
+    const pump = () => {
+      if (stopFrameQueue || cursor >= order.length) return;
+      const frameIdx = order[cursor++];
+      loadSingleFrame(key, frameIdx).then(pump);
     };
-    ed.images.push(img);
+    for (let w = 0; w < workers; w++) pump();
+  };
+
+  if (document.readyState === 'complete') {
+    setTimeout(startStream, 150);
+  } else {
+    window.addEventListener('load', () => setTimeout(startStream, 200), { once: true });
   }
 }
 
@@ -87,12 +133,19 @@ function render(idx) {
     drawFrameImage(img, ed, clamped);
     return;
   }
-  for (let off = 1; off <= 25; off++) {
+  for (let off = 1; off <= 35; off++) {
     const p = ed.images[clamped - off];
     const n = ed.images[clamped + off];
     if (p && p.complete && p.naturalWidth > 0) { drawFrameImage(p, ed, clamped); return; }
     if (n && n.complete && n.naturalWidth > 0) { drawFrameImage(n, ed, clamped); return; }
   }
+  const f0 = ed.images[0];
+  if (f0 && f0.complete && f0.naturalWidth > 0) {
+    drawFrameImage(f0, ed, 0);
+    return;
+  }
+  paintCanvasBackdrop(heroCanvas, heroCtx);
+  paintCanvasBackdrop(scrollCanvas, scrollCtx);
 }
 
 function resizeCanvases() {
@@ -452,8 +505,10 @@ window.addEventListener('DOMContentLoaded', () => {
   const label = document.getElementById('edition-toggle-label');
   if (label) label.textContent = activeEdition === 'v2' ? 'Light Studio' : 'V2 Studio';
 
+  window.addEventListener('pagehide', () => { stopFrameQueue = true; });
+  paintCanvasBackdrop(heroCanvas, heroCtx);
+  paintCanvasBackdrop(scrollCanvas, scrollCtx);
   preloadEdition(activeEdition);
-  setTimeout(() => preloadEdition(activeEdition === 'v1' ? 'v2' : 'v1'), 800);
 
   resizeCanvases();
   window.addEventListener('resize', resizeCanvases);

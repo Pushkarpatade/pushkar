@@ -10,8 +10,9 @@ from email.message import EmailMessage
 from datetime import datetime, timezone
 from typing import Any, Dict, Optional
 
-from fastapi import FastAPI, WebSocket
+from fastapi import FastAPI, Request, WebSocket
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -25,12 +26,22 @@ INQUIRIES_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "inqui
 
 app = FastAPI(title="Pushkar Patade — AI Portfolio, LangGraph & Gemini Live Voice", version="2.0.0")
 
+app.add_middleware(GZipMiddleware, minimum_size=1024)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.middleware("http")
+async def static_cache_headers(request: Request, call_next):
+    response = await call_next(request)
+    p = request.url.path
+    if p.startswith(("/frames/", "/frames_v2/", "/assets/")) and response.status_code == 200:
+        response.headers.setdefault("Cache-Control", "public, max-age=604800")
+    return response
 
 
 class ChatRequest(BaseModel):
