@@ -23,6 +23,8 @@ except Exception:
 
 VOICE_LIVE_MODELS = [
     os.getenv("GEMINI_LIVE_MODEL", "gemini-2.5-flash-native-audio-latest"),
+    "gemini-2.5-flash-native-audio-preview-12-2025",
+    "gemini-2.5-flash-native-audio-preview-09-2025",
     "gemini-3.1-flash-live-preview",
 ]
 
@@ -161,20 +163,23 @@ def _build_live_system_instruction() -> str:
     )
 
 
-_LIVE_CLIENT = None
+_LIVE_CLIENTS: Dict[str, Any] = {}
 
 
-def _get_live_client(api_key: str):
-    global _LIVE_CLIENT
-    if _LIVE_CLIENT is None:
-        _LIVE_CLIENT = genai.Client(api_key=api_key)
-    return _LIVE_CLIENT
+def _get_live_client(api_key: str, api_version: Optional[str] = None):
+    ckey = f"{api_key[:8]}::{api_version or 'default'}"
+    if ckey not in _LIVE_CLIENTS:
+        if api_version:
+            _LIVE_CLIENTS[ckey] = genai.Client(api_key=api_key, http_options={"api_version": api_version})
+        else:
+            _LIVE_CLIENTS[ckey] = genai.Client(api_key=api_key)
+    return _LIVE_CLIENTS[ckey]
 
 
 async def handle_live_voice_websocket(ws: WebSocket) -> None:
     """Stream real-time PCM audio bidirectionally across unlimited turns between browser and Gemini Live."""
     await ws.accept()
-    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    api_key = os.getenv("GEMINI_API_KEY", "").strip().strip('"').strip("'")
     if not api_key or genai is None or types is None:
         await ws.send_json({"type": "error", "message": "Gemini Live unavailable — check GEMINI_API_KEY."})
         await ws.close()
@@ -232,12 +237,18 @@ async def handle_live_voice_websocket(ws: WebSocket) -> None:
         output_audio_transcription=types.AudioTranscriptionConfig(),
     )
 
-    client = _get_live_client(api_key)
-    last_err = ""
+    all_errs = []
     reconnects = 0
     max_reconnects = 3
 
-    for model_name in VOICE_LIVE_MODELS:
+    attempts = []
+    for m in VOICE_LIVE_MODELS:
+        if m and (m, None) not in attempts:
+            attempts.append((m, None))
+    attempts.append(("gemini-2.5-flash-native-audio-latest", "v1alpha"))
+
+    for model_name, api_ver in attempts:
+        client = _get_live_client(api_key, api_ver)
         while reconnects <= max_reconnects:
             try:
                 async with client.aio.live.connect(model=model_name, config=live_cfg) as session:
@@ -396,7 +407,7 @@ async def handle_live_voice_websocket(ws: WebSocket) -> None:
                         except Exception as exc:
                             print(f"[live_voice] {model_name} stream notice: {type(exc).__name__}: {exc}", flush=True)
                             state_flags["gemini_err"] = True
-                            last_err = f"{type(exc).__name__}: {str(exc)[:100]}"
+                            all_errs.append(f"{model_name}: {type(exc).__name__}: {str(exc)[:100]}")
                         finally:
                             stop_event.set()
 
@@ -413,12 +424,13 @@ async def handle_live_voice_websocket(ws: WebSocket) -> None:
                     reconnects += 1
                     print(f"[live_voice] Transparently recovering Gemini Live session ({reconnects}/{max_reconnects})", flush=True)
             except Exception as e:
-                last_err = f"{model_name}: {type(e).__name__}: {str(e)[:120]}"
-                print(f"[live_voice] Connect error {last_err}", flush=True)
+                err_s = f"{model_name}({api_ver or 'def'}): {type(e).__name__}: {str(e)[:120]}"
+                all_errs.append(err_s)
+                print(f"[live_voice] Connect error {err_s}", flush=True)
                 break
 
     try:
-        await ws.send_json({"type": "error", "message": last_err or "Could not connect to Gemini Live."})
+        await ws.send_json({"type": "error", "message": " | ".join(all_errs) or "Could not connect to Gemini Live."})
         await ws.close()
     except Exception:
         pass

@@ -80,8 +80,10 @@ async def prewarm_fastpath_cache():
 
 @app.get("/api/health")
 async def health():
+    import google.genai as gg
     return {
         "status": "ok",
+        "sdk": getattr(gg, "__version__", "unknown"),
         "engine": "LangGraph + Gemini Live + DualLayerCache",
         "cache": cache_store.stats(),
         "voice_cache": voice_audio_cache.stats(),
