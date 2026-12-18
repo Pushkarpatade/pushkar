@@ -1053,27 +1053,27 @@ body.v2-mode footer {
     position: relative;
     width: calc(100% + calc(32 * var(--u)));
     margin-left: calc(-16 * var(--u));
-    height: calc(300 * var(--u));
+    height: calc(230 * var(--u));
     border-radius: 0;
     margin-top: 0;
-    -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.96) 46%, rgba(0, 0, 0, 0) 100%);
-    mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.96) 46%, rgba(0, 0, 0, 0) 100%);
+    -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.96) 44%, rgba(0, 0, 0, 0) 100%);
+    mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.96) 44%, rgba(0, 0, 0, 0) 100%);
   }
 
   .hero-left-rail {
     position: relative;
     z-index: 4;
-    margin-top: calc(-56 * var(--u));
+    margin-top: calc(-52 * var(--u));
   }
 
   .micro-tag-row {
-    gap: calc(6 * var(--u));
-    margin-bottom: calc(12 * var(--u));
+    gap: calc(5 * var(--u));
+    margin-bottom: calc(10 * var(--u));
   }
 
   .glancer-display-title {
-    font-size: calc(36 * var(--u));
-    margin-bottom: calc(16 * var(--u));
+    font-size: calc(33 * var(--u));
+    margin-bottom: calc(12 * var(--u));
   }
 
   .hero-cta-row {
@@ -1127,9 +1127,14 @@ body.v2-mode footer {
   }
 
   .hero-bottom-caption {
-    margin-top: calc(16 * var(--u));
-    padding-bottom: calc(68 * var(--u));
+    margin-top: calc(12 * var(--u));
+    padding-bottom: calc(64 * var(--u));
     max-width: 100%;
+  }
+
+  .hero-bottom-caption p {
+    font-size: calc(12.5 * var(--u));
+    line-height: 1.48;
   }
 
   .hero-right-badge {
