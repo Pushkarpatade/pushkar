@@ -308,6 +308,7 @@
   let geminiTurnFinished = true;
   let awaitingAiResponse = false;
   let pendingTurnAudioBytes = 0;
+  let suppressStaleWsAudio = false;
   let aiWatchdogTimer = null;
   let activeUtteranceChunks = [];
   let fallbackAudioEl = null;
@@ -320,14 +321,14 @@ class PcmStreamPlayer extends AudioWorkletProcessor {
   constructor() {
     super();
     this.step = 24000 / sampleRate;
-    this.cap = 240000;
+    this.cap = 480000;
     this.buf = new Float32Array(this.cap);
     this.rPos = 0;
     this.wPos = 0;
     this.count = 0;
     this.readIdx = 0;
-    // Smooth 180ms adaptive jitter buffer (starts snappy, absorbs Wi-Fi/4G bursts)
-    this.prebuf = Math.floor(24000 * 0.18);
+    // Smooth 280ms jitter buffer at locked 1.0x speed so weak-network bursts never sound rushed or choppy
+    this.prebuf = Math.floor(24000 * 0.28);
     this.buffering = true;
     this.playing = false;
     this.turnFlushed = false;
@@ -465,8 +466,8 @@ registerProcessor('pushkar-pcm-player', PcmStreamPlayer);
   let lastQueuedVoiceAt = 0;
   let queuedTextPrompt = '';
   const PRE_ROLL_MAX = 6;
-  const FAST_END_MS = 750;
-  const IDLE_GUARDRAIL_MS = 9500;
+  const FAST_END_MS = 1450;
+  const IDLE_GUARDRAIL_MS = 12000;
   const RESPONSE_WATCHDOG_MS = 6500;
   let idleTimer = null;
   let idleCheckinCount = 0;
@@ -491,12 +492,13 @@ registerProcessor('pushkar-pcm-player', PcmStreamPlayer);
     aiWatchdogTimer = setTimeout(() => {
       aiWatchdogTimer = null;
       if (!callActive || !awaitingAiResponse) return;
-      // Gemini Live stalled or dropped quiet frame -> never freeze! Recover via cached chunk turn.
+      // Gemini Live stalled or dropped quiet frame -> never freeze! Recover via cached chunk turn & mute stale late WS audio
       const savedChunks = activeUtteranceChunks.slice();
       activeUtteranceChunks = [];
       awaitingAiResponse = false;
       geminiTurnFinished = true;
-      if (savedChunks.length >= 3) {
+      if (savedChunks.length >= 4) {
+        suppressStaleWsAudio = true;
         runChunkedCachedTurn(null, savedChunks, true);
       } else {
         setVoiceState(isMuted ? 'idle' : 'listening', isMuted ? 'MIC MUTED • TYPE OR UNMUTE' : 'HEARING... TALK NOW');
@@ -567,13 +569,13 @@ registerProcessor('pushkar-pcm-player', PcmStreamPlayer);
     const finishPhrase = () => {
       fallbackAudioEl = null;
       if (!callActive) return;
-      echoGuardUntil = performance.now() + 450;
+      echoGuardUntil = performance.now() + 220;
       awaitingAiResponse = false;
       geminiTurnFinished = true;
       isUserSpeaking = false;
       loudHoldCount = 0;
       if (queuedTextPrompt || (queuedMicPcm.length >= 12 && !isQueueRecording)) {
-        setTimeout(flushQueuedTurn, 120);
+        setTimeout(flushQueuedTurn, 40);
       } else {
         queuedMicPcm = [];
         isQueueRecording = false;
@@ -587,38 +589,17 @@ registerProcessor('pushkar-pcm-player', PcmStreamPlayer);
       try {
         if (fallbackAudioEl) { fallbackAudioEl.pause(); fallbackAudioEl = null; }
         const a = new Audio(`data:${mimeType || 'audio/wav'};base64,${audioB64}`);
+        a.defaultPlaybackRate = 1.0;
+        a.playbackRate = 1.0;
         fallbackAudioEl = a;
         a.onended = finishPhrase;
-        a.onerror = () => speakWithWebSpeech(textFallback, finishPhrase);
-        a.play().catch(() => speakWithWebSpeech(textFallback, finishPhrase));
+        a.onerror = finishPhrase;
+        a.play().catch(finishPhrase);
         return;
       } catch (e) {}
     }
-    speakWithWebSpeech(textFallback, finishPhrase);
-  }
-
-  function speakWithWebSpeech(txt, onDone) {
-    let finished = false;
-    const safeDone = () => {
-      if (finished) return;
-      finished = true;
-      onDone();
-    };
-    if (!('speechSynthesis' in window) || !txt) { safeDone(); return; }
-    const clean = String(txt).replace(/\*\*/g, '').replace(/[•*_`#]/g, ' ').trim();
-    const maxSpeechMs = Math.min(9500, Math.max(2200, clean.length * 75));
-    const safety = setTimeout(safeDone, maxSpeechMs);
-    try {
-      window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(clean);
-      u.rate = 0.96;
-      u.onend = () => { clearTimeout(safety); safeDone(); };
-      u.onerror = () => { clearTimeout(safety); safeDone(); };
-      window.speechSynthesis.speak(u);
-    } catch (e) {
-      clearTimeout(safety);
-      safeDone();
-    }
+    // Never play robotic browser lady SpeechSynthesis — keep ONE single voice & resume hearing cleanly
+    setTimeout(finishPhrase, 900);
   }
 
   async function runChunkedCachedTurn(textQuery, pcmChunks, autoRecovered) {
@@ -1027,8 +1008,8 @@ registerProcessor('pushkar-pcm-player', PcmStreamPlayer);
           if (rms > Math.max(speechThreshold * 0.9, clampedFloor * 1.8)) {
             lastVoiceAt = now;
           }
-          // Flush cleanly after 750ms human phrase pause OR 7s max turn length (prevents fan-noise hang!)
-          if (now - lastVoiceAt >= FAST_END_MS || now - speechStartedAt >= 7000) {
+          // Flush cleanly after 1450ms comfortable human pause OR 10s max turn length
+          if (now - lastVoiceAt >= FAST_END_MS || now - speechStartedAt >= 10000) {
             isUserSpeaking = false;
             preRollRing = [];
             const capturedChunks = activeUtteranceChunks.slice();
@@ -1099,6 +1080,7 @@ registerProcessor('pushkar-pcm-player', PcmStreamPlayer);
       if (!callActive || liveWs !== ws) return;
       clearTimeout(connectTimeout);
       if (evt.data instanceof ArrayBuffer) {
+        if (suppressStaleWsAudio) return;
         clearIdleGuardrail();
         clearAiWatchdog();
         geminiTurnFinished = false;
@@ -1109,6 +1091,7 @@ registerProcessor('pushkar-pcm-player', PcmStreamPlayer);
       const msg = JSON.parse(evt.data);
       if (msg.type === 'ready') {
         wsReconnectAttempts = 0;
+        suppressStaleWsAudio = false;
         voiceTelLine.textContent = `Live: ${msg.model} · Low-Voice AGC + Smooth AudioWorklet + Cache`;
         turnCompletedFlag = false;
         geminiTurnFinished = true;
@@ -1122,6 +1105,7 @@ registerProcessor('pushkar-pcm-player', PcmStreamPlayer);
         setVoiceState(isMuted ? 'idle' : 'listening', isMuted ? 'MIC MUTED • TYPE OR UNMUTE' : 'HEARING... TALK NOW');
         if (!micStream) startMicStreaming();
       } else if (msg.type === 'audio' && msg.b64) {
+        if (suppressStaleWsAudio) return;
         clearIdleGuardrail();
         clearAiWatchdog();
         geminiTurnFinished = false;
@@ -1161,6 +1145,11 @@ registerProcessor('pushkar-pcm-player', PcmStreamPlayer);
         setVoiceState('listening', 'HEARING... TALK NOW');
       } else if (msg.type === 'turn_complete') {
         clearAiWatchdog();
+        if (suppressStaleWsAudio) {
+          suppressStaleWsAudio = false;
+          pendingTurnAudioBytes = 0;
+          return;
+        }
         turnCompletedFlag = true;
         geminiTurnFinished = true;
         awaitingAiResponse = false;
@@ -1231,6 +1220,7 @@ registerProcessor('pushkar-pcm-player', PcmStreamPlayer);
     callActive = true;
     isMuted = false;
     wsReconnectAttempts = 0;
+    suppressStaleWsAudio = false;
     geminiTurnFinished = true;
     userTranscriptAccum = '';
     aiTranscriptAccum = '';
@@ -1286,7 +1276,7 @@ registerProcessor('pushkar-pcm-player', PcmStreamPlayer);
               }
               clearDrainSafetyTimer();
               pendingTurnAudioBytes = 0;
-              echoGuardUntil = performance.now() + 450;
+              echoGuardUntil = performance.now() + 220;
               awaitingAiResponse = false;
               if (!isUserSpeaking) {
                 if (queuedMicPcm.length > 0 && queuedMicPcm.length < 12 && !isQueueRecording && !queuedTextPrompt) {
@@ -1295,7 +1285,7 @@ registerProcessor('pushkar-pcm-player', PcmStreamPlayer);
                 }
                 if (queuedTextPrompt || queuedMicPcm.length >= 12 || (queuedMicPcm.length > 0 && isQueueRecording && queuedMicPcm.length >= 10)) {
                   setVoiceState('thinking', isQueueRecording ? 'HEARING YOUR PHRASE...' : 'ANSWERING QUEUED NEXT...');
-                  setTimeout(flushQueuedTurn, 110);
+                  setTimeout(flushQueuedTurn, 40);
                 } else {
                   queuedMicPcm = [];
                   isQueueRecording = false;
