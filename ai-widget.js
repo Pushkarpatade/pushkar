@@ -468,7 +468,7 @@ registerProcessor('pushkar-pcm-player', PcmStreamPlayer);
   const PRE_ROLL_MAX = 6;
   const FAST_END_MS = 1450;
   const IDLE_GUARDRAIL_MS = 12000;
-  const RESPONSE_WATCHDOG_MS = 6500;
+  const RESPONSE_WATCHDOG_MS = 12000;
   let idleTimer = null;
   let idleCheckinCount = 0;
   let drainSafetyTimer = null;

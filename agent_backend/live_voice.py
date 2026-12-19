@@ -375,7 +375,6 @@ async def handle_live_voice_websocket(ws: WebSocket) -> None:
                                             )
                                     elif kind == "text" and data.get("text"):
                                         async with send_lock:
-                                            await session.send_realtime_input(audio_stream_end=True)
                                             await session.send_realtime_input(text=data["text"])
                                     elif kind == "ping":
                                         pass
