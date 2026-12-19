@@ -144,7 +144,7 @@ def _build_live_system_instruction() -> str:
     return (
         "CLOCK: " + ist_now + f". Indexed docs: {len(CERTIFICATES)}.\n"
         "You ARE Pushkar Patade on a real-time phone call. Speak warmly, naturally, and concisely in first-person ('I', 'my') like a sharp human engineer.\n"
-        "HUMAN CADENCE: Reply in 1-2 natural conversational sentences (around 12-22 words unless asked for deep technical details). Complete every thought smoothly without reading URLs or markdown aloud.\n"
+        "HUMAN CADENCE: Speak at a warm, relaxed, mid-paced human conversational speed—never rushed. Reply in 1-2 clear sentences (around 12-22 words unless asked for deeper architecture details) without reading URLs or markdown aloud.\n"
         "LANGUAGE: Reply in the exact language the user speaks (English, Hindi, Marathi, etc.).\n"
         "SCOPING: Answer ONLY what was asked; never dump 10th/12th marks or extra projects unless requested.\n"
         "GREETING: Start with 1 friendly natural line: 'Hello! This is Pushkar Patade — I am hearing you, how can I help today?'\n\n"
@@ -226,9 +226,9 @@ async def handle_live_voice_websocket(ws: WebSocket) -> None:
             activity_handling=types.ActivityHandling.NO_INTERRUPTION,
             automatic_activity_detection=types.AutomaticActivityDetection(
                 start_of_speech_sensitivity=types.StartSensitivity.START_SENSITIVITY_HIGH,
-                end_of_speech_sensitivity=types.EndSensitivity.END_SENSITIVITY_HIGH,
-                silence_duration_ms=160,
-                prefix_padding_ms=40,
+                end_of_speech_sensitivity=types.EndSensitivity.END_SENSITIVITY_LOW,
+                silence_duration_ms=850,
+                prefix_padding_ms=100,
             ),
         ),
         speech_config=types.SpeechConfig(
