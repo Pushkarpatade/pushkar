@@ -458,6 +458,7 @@ registerProcessor('pushkar-pcm-player', PcmStreamPlayer);
   let loudHoldCount = 0;
   let queueHoldCount = 0;
   let echoGuardUntil = 0;
+  let utterancePeakRms = 0;
   let preRollRing = [];
   let queuedMicPcm = [];
   let isQueueRecording = false;
@@ -566,7 +567,7 @@ registerProcessor('pushkar-pcm-player', PcmStreamPlayer);
     const finishPhrase = () => {
       fallbackAudioEl = null;
       if (!callActive) return;
-      echoGuardUntil = performance.now() + 180;
+      echoGuardUntil = performance.now() + 450;
       awaitingAiResponse = false;
       geminiTurnFinished = true;
       isUserSpeaking = false;
@@ -938,8 +939,8 @@ registerProcessor('pushkar-pcm-player', PcmStreamPlayer);
 
         const aiBusy = isAiCurrentlyPlaying() || awaitingAiResponse || !geminiTurnFinished || now < echoGuardUntil;
         const clampedFloor = Math.min(0.06, noiseFloor);
-        const minSpeech = lowVoiceMode ? 0.0028 : 0.0052;
-        const speechThreshold = Math.max(minSpeech, clampedFloor * (lowVoiceMode ? 2.1 : 2.5));
+        const minSpeech = lowVoiceMode ? 0.0065 : 0.011;
+        const speechThreshold = Math.max(minSpeech, clampedFloor * (lowVoiceMode ? 2.2 : 2.6));
 
         // Non-overlapping turn guardrail: high echo-immune threshold so speaker playback never auto-queues!
         if (aiBusy && !isUserSpeaking) {
@@ -987,9 +988,10 @@ registerProcessor('pushkar-pcm-player', PcmStreamPlayer);
           preRollRing.push(pcm16.buffer);
           if (preRollRing.length > PRE_ROLL_MAX) preRollRing.shift();
 
-          if (rms > speechThreshold && loudHoldCount >= 3) {
+          if (rms > speechThreshold && loudHoldCount >= 4) {
             isUserSpeaking = true;
             loudHoldCount = 0;
+            utterancePeakRms = rms;
             idleCheckinCount = 0;
             speechStartedAt = now;
             lastVoiceAt = now;
@@ -1008,6 +1010,7 @@ registerProcessor('pushkar-pcm-player', PcmStreamPlayer);
             }
           }
         } else {
+          if (rms > utterancePeakRms) utterancePeakRms = rms;
           if (activeUtteranceChunks.length < 280) activeUtteranceChunks.push(pcm16.buffer);
           if (wsReady) liveWs.send(pcm16.buffer);
           if (rms > speechThreshold * 0.72) {
@@ -1018,6 +1021,13 @@ registerProcessor('pushkar-pcm-player', PcmStreamPlayer);
             isUserSpeaking = false;
             preRollRing = [];
             const capturedChunks = activeUtteranceChunks.slice();
+            // Discard accidental room cough/click if total utterance stayed near noise floor
+            if (utterancePeakRms < speechThreshold * 1.25 || capturedChunks.length < 6) {
+              activeUtteranceChunks = [];
+              setVoiceState(isMuted ? 'idle' : 'listening', isMuted ? 'MIC MUTED • TYPE OR UNMUTE' : 'HEARING... TALK NOW');
+              scheduleIdleGuardrail();
+              return;
+            }
             if (!wsReady || lowNetMode) {
               activeUtteranceChunks = [];
               runChunkedCachedTurn(null, capturedChunks, false);
@@ -1265,7 +1275,7 @@ registerProcessor('pushkar-pcm-player', PcmStreamPlayer);
               }
               clearDrainSafetyTimer();
               pendingTurnAudioBytes = 0;
-              echoGuardUntil = performance.now() + 180;
+              echoGuardUntil = performance.now() + 450;
               awaitingAiResponse = false;
               if (!isUserSpeaking) {
                 if (queuedMicPcm.length > 0 && queuedMicPcm.length < 6 && !isQueueRecording && !queuedTextPrompt) {
