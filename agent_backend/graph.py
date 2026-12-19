@@ -21,8 +21,10 @@ load_dotenv(os.path.join(os.path.dirname(os.path.dirname(__file__)), ".env"))
 
 try:
     from google import genai
+    from google.genai import types
 except Exception:
     genai = None
+    types = None
 
 
 class AgentState(TypedDict, total=False):
@@ -106,6 +108,16 @@ def _fast_deterministic_answer(query: str) -> Optional[Dict[str, Any]]:
         return {
             "answer": (
                 f"My current B.Tech CSE (Cybersecurity) CGPA at MIT ADT University, Pune is **{PROFILE_SUMMARY['cgpa']}**."
+            ),
+            "attachments": [],
+            "eval_score": 0.99,
+        }
+
+    # 4b. Graduation Year ONLY
+    if any(k in q for k in ["graduat", "passing year", "passout", "pass out", "batch", "completion year"]) and not wants_12 and not wants_10:
+        return {
+            "answer": (
+                f"I am graduating in **2027** with a B.Tech in CSE (Cybersecurity) from MIT ADT University, Pune (current CGPA: **{PROFILE_SUMMARY['cgpa']}**)."
             ),
             "attachments": [],
             "eval_score": 0.99,
@@ -281,7 +293,8 @@ async def gemini_reasoning_node(state: AgentState) -> AgentState:
             "Rules:\n"
             "1. Keep your reply super short and human: 1-2 crisp spoken sentences (under 25 words total).\n"
             "2. NO bullet points, NO URLs, NO markdown, NO unprompted disclaimers unless directly asked.\n"
-            "3. Answer casual greetings or random questions ('What is going on?', 'How are you?') warmly like a real friend/engineer.\n\n"
+            "3. ZERO-HALLUCINATION RULE: Stick strictly to Verified Context—NEVER invent companies, scores, metrics, or details. Graduation year: 2027.\n"
+            "4. Answer casual greetings or random questions ('What is going on?', 'How are you?') warmly like a real friend/engineer.\n\n"
             f"Verified Context:\n{context}"
         )
     else:
@@ -292,21 +305,21 @@ async def gemini_reasoning_node(state: AgentState) -> AgentState:
             "2. Present structured answers in **scannable bullet points** (`• ...`) with **important keywords, numbers, metrics, and working URLs highlighted in bold (`**...**`)**.\n"
             "3. Whenever discussing a project (like EngineerOS, FedID with investor Sarang, SentinelAI, BharatAgentic, VisionCheckout, TravelPilot), always include its **direct working Live URL** right inside the bullets.\n"
             "4. Sound genuinely human & transparent: briefly note if relevant that these are active live builds (not all at full enterprise scale yet, and free cloud hosting may show occasional cold starts or edge hiccups that I am actively fixing).\n"
-            "5. Never invent facts outside Verified Context.\n\n"
+            "5. ZERO-HALLUCINATION RULE: Never invent facts, percentages, companies, or dates outside Verified Context. Graduation year: 2027.\n\n"
             f"Verified Context:\n{context}"
         )
 
     if api_key and genai is not None:
         client = _get_chat_client(api_key)
+        cfg = types.GenerateContentConfig(temperature=0.2, top_p=0.85) if types is not None else None
         for model_name in MODEL_CANDIDATES:
             if not model_name:
                 continue
             try:
-                resp = await asyncio.to_thread(
-                    client.models.generate_content,
-                    model=model_name,
-                    contents=f"{system_prompt}\n\nUser Question: {query}",
-                )
+                kwargs = {"model": model_name, "contents": f"{system_prompt}\n\nUser Question: {query}"}
+                if cfg is not None:
+                    kwargs["config"] = cfg
+                resp = await asyncio.to_thread(client.models.generate_content, **kwargs)
                 txt = (getattr(resp, "text", "") or "").strip()
                 if txt:
                     return {**state, "answer": txt, "model_used": model_name, "eval_score": 0.95}

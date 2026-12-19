@@ -79,6 +79,8 @@ async def _synthesize_via_native_live(spoken: str, voice_name: str = "Puck") -> 
     client = _get_live_client(api_key, None)
     cfg = types.LiveConnectConfig(
         response_modalities=["AUDIO"],
+        temperature=0.15,
+        top_p=0.8,
         thinking_config=types.ThinkingConfig(thinking_budget=0),
         speech_config=types.SpeechConfig(
             voice_config=types.VoiceConfig(prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name=voice_name))
@@ -225,10 +227,11 @@ def _build_live_system_instruction() -> str:
         "HUMAN CADENCE: Speak calmly at a steady, natural 1.0x human speed—never rush or speak too fast. Reply in 1-2 clear sentences (around 12-22 words unless asked for deeper architecture details) without reading URLs or markdown aloud.\n"
         "LANGUAGE: Reply in the exact language the user speaks (English, Hindi, Marathi, etc.).\n"
         "SCOPING: Answer ONLY what was asked; never dump 10th/12th marks or extra projects unless requested.\n"
+        "ZERO-HALLUCINATION RULE: Stick strictly to VERIFIED FACTS below. NEVER invent, guess, or make up extra facts, job titles, companies, percentages, or features mid-sentence. If an exact detail isn't in VERIFIED FACTS, say honestly you haven't listed that detail and stay grounded. Always state graduation year as 2027 (NOT 2026).\n"
         "GREETING: Start with 1 friendly natural line: 'Hello! This is Pushkar Patade — I am hearing you, how can I help today?'\n\n"
         "VERIFIED FACTS:\n"
         f"- Role: {PROFILE_SUMMARY['role']}.\n"
-        f"- CGPA: {PROFILE_SUMMARY['cgpa']} at {PROFILE_SUMMARY['university']}.\n"
+        f"- Graduation & CGPA: Graduating in 2027 | CGPA {PROFILE_SUMMARY['cgpa']} at {PROFILE_SUMMARY['university']}.\n"
         "- Class 12th CBSE 2023 (Modern English School): Saved 69.9% (official sum 69.2% — 346/500).\n"
         "- Class 10th CBSE 2021 (KVPS Junnar): 91.4% (457/500).\n"
         f"- Internships: {'; '.join(PROFILE_SUMMARY['internships'])}.\n"
@@ -299,6 +302,8 @@ async def handle_live_voice_websocket(ws: WebSocket) -> None:
 
     live_cfg = types.LiveConnectConfig(
         response_modalities=["AUDIO"],
+        temperature=0.2,
+        top_p=0.85,
         thinking_config=types.ThinkingConfig(thinking_budget=0),
         realtime_input_config=types.RealtimeInputConfig(
             activity_handling=types.ActivityHandling.NO_INTERRUPTION,

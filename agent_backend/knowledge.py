@@ -25,7 +25,7 @@ PROFILE_SUMMARY = {
     "github": "https://github.com/Pushkarpatade",
     "ijcrt_author": IJCRT_AUTHOR_URL,
     "cgpa": "7.28 / 10.0",
-    "university": "MIT Art, Design & Technology University (MIT ADT), Pune (B.Tech CSE Cybersecurity, 2022-2026)",
+    "university": "MIT Art, Design & Technology University (MIT ADT), Pune (B.Tech CSE Cybersecurity, 2023-2027, Graduating 2027)",
     "class_12": {
         "saved_score": "69.9%",
         "official_marksheet": "69.2% (346 / 500)",
