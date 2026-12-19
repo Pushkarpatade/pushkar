@@ -73,8 +73,8 @@ class ContactRequest(BaseModel):
 
 @app.on_event("startup")
 async def prewarm_fastpath_cache():
-    """Pre-warm repeated factual & recruiter portfolio answers on boot for sub-5ms hits."""
-    for q in [
+    """Pre-warm repeated factual QA & voice audio prompts in DualLayerCache (Redis + LRU) for low-network speed."""
+    faq_prompts = [
         "Hello",
         "What is your CGPA?",
         "What is your 12th score?",
@@ -82,11 +82,24 @@ async def prewarm_fastpath_cache():
         "What problems do you solve?",
         "Tell me about FedID",
         "Tell me about EngineerOS",
-    ]:
+    ]
+    for q in faq_prompts:
         try:
             await run_agent_chat(q)
         except Exception:
             pass
+    # Pre-warm essential instant voice prompts in voice_audio_cache without blocking startup
+    async def _warm_voice():
+        for phrase in [
+            "I am hearing you, you can talk now.",
+            "Hello! This is me, Pushkar Patade — how can I help you today?",
+            "My current B.Tech CSE CGPA at MIT ADT University, Pune is 7.28.",
+        ]:
+            try:
+                await synthesize_voice_wav(phrase, "Puck")
+            except Exception:
+                pass
+    asyncio.create_task(_warm_voice())
 
 
 @app.get("/api/health")

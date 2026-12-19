@@ -37,8 +37,18 @@
             </div>
           </div>
           <div class="voice-caption-title">Pushkar Patade — Live Voice AI</div>
+          <div class="voice-mode-pills">
+            <button type="button" class="voice-mode-pill is-on" id="voice-lowvoice-btn" title="Boosts quiet voices and whispers cleanly">
+              <i class="fa-solid fa-ear-listen"></i>
+              <span id="voice-lowvoice-label">Low Voice: ON</span>
+            </button>
+            <button type="button" class="voice-mode-pill" id="voice-lownet-btn" title="Uses compressed chunked voice + Redis cache for weak networks">
+              <i class="fa-solid fa-signal"></i>
+              <span id="voice-lownet-label">Network: Auto</span>
+            </button>
+          </div>
           <div class="voice-transcript-box" id="voice-transcript-box">
-            Speak naturally in English, Hindi, or any language—real-time audio streaming active.
+            Hearing ready — speak naturally in English, Hindi, or any language.
           </div>
           <div class="voice-att-holder" id="voice-att-holder"></div>
           <div class="voice-tel-line" id="voice-tel-line">Gemini 2.5 Native Audio Live &bull; Bidirectional PCM Streaming</div>
@@ -140,6 +150,10 @@
   const voiceCloseX = document.getElementById('voice-close-x');
   const voiceTextForm = document.getElementById('voice-text-fallback-form');
   const voiceTextInput = document.getElementById('voice-text-input');
+  const voiceLowVoiceBtn = document.getElementById('voice-lowvoice-btn');
+  const voiceLowVoiceLabel = document.getElementById('voice-lowvoice-label');
+  const voiceLowNetBtn = document.getElementById('voice-lownet-btn');
+  const voiceLowNetLabel = document.getElementById('voice-lownet-label');
 
   let ttsEnabled = false;
   let currentAudio = null;
@@ -273,8 +287,12 @@
   let audioCtx = null;
   let micStream = null;
   let micSource = null;
+  let micCompressor = null;
   let micProcessor = null;
   let isMuted = false;
+  let lowVoiceMode = true;
+  let lowNetMode = false;
+  let wsReconnectAttempts = 0;
   let nextPlayTime = 0;
   let activeSources = [];
   let workletNode = null;
@@ -283,8 +301,15 @@
   let userTranscriptAccum = '';
   let aiTranscriptAccum = '';
   let turnCompletedFlag = false;
+  let geminiTurnFinished = true;
   let awaitingAiResponse = false;
   let pendingTurnAudioBytes = 0;
+  let aiWatchdogTimer = null;
+  let activeUtteranceChunks = [];
+  let fallbackAudioEl = null;
+  let cachedHearingPrompt = null;
+  const localVoiceTurnCache = new Map();
+  const HEARING_IDLE_MSG = 'I am hearing you, you can talk now.';
 
   const PCM_WORKLET_SOURCE = `
 class PcmStreamPlayer extends AudioWorkletProcessor {
@@ -297,10 +322,11 @@ class PcmStreamPlayer extends AudioWorkletProcessor {
     this.wPos = 0;
     this.count = 0;
     this.readIdx = 0;
-    // Smooth 220ms adaptive jitter buffer (starts fast without waiting 4.5s, absorbs Wi-Fi/4G bursts)
+    // Smooth 220ms adaptive jitter buffer (starts fast, absorbs Wi-Fi/4G bursts)
     this.prebuf = Math.floor(24000 * 0.22);
     this.buffering = true;
     this.playing = false;
+    this.turnFlushed = false;
     this.tick = 0;
     this.fadeIn = 0;
     this.lastOut = 0;
@@ -308,26 +334,30 @@ class PcmStreamPlayer extends AudioWorkletProcessor {
     this.port.onmessage = (e) => {
       const d = e.data;
       if (d && d.type === 'clear') {
-        this.rPos = 0; this.wPos = 0; this.count = 0; this.readIdx = 0; this.buffering = true; this.lastOut = 0;
+        this.rPos = 0; this.wPos = 0; this.count = 0; this.readIdx = 0; this.buffering = true; this.turnFlushed = false; this.lastOut = 0;
         if (this.playing) {
           this.playing = false;
-          this.port.postMessage({ type: 'playback', active: false, level: 0 });
+          this.port.postMessage({ type: 'playback', active: false, drained: true, level: 0 });
         }
         return;
       }
       if (d && d.type === 'flush') {
+        this.turnFlushed = true;
         if (this.count > 0 && this.buffering) {
           this.buffering = false;
           this.readIdx = 0;
           this.fadeIn = 64;
           if (!this.playing) {
             this.playing = true;
-            this.port.postMessage({ type: 'playback', active: true, level: 0.3 });
+            this.port.postMessage({ type: 'playback', active: true, drained: false, level: 0.3 });
           }
+        } else if (this.count === 0 && !this.playing) {
+          this.port.postMessage({ type: 'playback', active: false, drained: true, level: 0 });
         }
         return;
       }
       if (d instanceof ArrayBuffer || ArrayBuffer.isView(d)) {
+        this.turnFlushed = false;
         const view = d instanceof Int16Array ? d : new Int16Array(d.buffer || d);
         for (let i = 0; i < view.length; i++) {
           if (this.count >= this.cap) {
@@ -347,13 +377,13 @@ class PcmStreamPlayer extends AudioWorkletProcessor {
     if (!out) return true;
 
     if (this.buffering) {
-      if (this.count >= this.prebuf) {
+      if (this.count >= this.prebuf || (this.turnFlushed && this.count > 0)) {
         this.buffering = false;
         this.readIdx = 0;
         this.fadeIn = 64;
         if (!this.playing) {
           this.playing = true;
-          this.port.postMessage({ type: 'playback', active: true, level: 0.3 });
+          this.port.postMessage({ type: 'playback', active: true, drained: false, level: 0.3 });
         }
       } else {
         for (let i = 0; i < out.length; i++) {
@@ -400,10 +430,11 @@ class PcmStreamPlayer extends AudioWorkletProcessor {
     this.tick++;
     if (!hadAudio && this.playing) {
       this.playing = false;
-      this.port.postMessage({ type: 'playback', active: false, level: 0 });
+      const isDrained = this.turnFlushed && this.count === 0;
+      this.port.postMessage({ type: 'playback', active: false, drained: isDrained, level: 0 });
     } else if (hadAudio && (this.tick % 4 === 0)) {
       const level = Math.min(1, Math.sqrt(rmsSum / out.length) * 4.5);
-      this.port.postMessage({ type: 'playback', active: true, level });
+      this.port.postMessage({ type: 'playback', active: true, drained: false, level });
     }
     return true;
   }
@@ -423,25 +454,218 @@ registerProcessor('pushkar-pcm-player', PcmStreamPlayer);
   let lastQueuedVoiceAt = 0;
   let queuedTextPrompt = '';
   const PRE_ROLL_MAX = 5;
-  const FAST_END_MS = 400;
+  const FAST_END_MS = 430;
   const IDLE_GUARDRAIL_MS = 5000;
+  const RESPONSE_WATCHDOG_MS = 6500;
   let idleTimer = null;
   let idleCheckinCount = 0;
 
+  function clearAiWatchdog() {
+    if (aiWatchdogTimer) {
+      clearTimeout(aiWatchdogTimer);
+      aiWatchdogTimer = null;
+    }
+  }
+
+  function startAiWatchdog() {
+    clearAiWatchdog();
+    aiWatchdogTimer = setTimeout(() => {
+      aiWatchdogTimer = null;
+      if (!callActive || !awaitingAiResponse) return;
+      // Gemini Live stalled or dropped quiet frame -> never freeze! Recover via cached chunk turn.
+      const savedChunks = activeUtteranceChunks.slice();
+      activeUtteranceChunks = [];
+      awaitingAiResponse = false;
+      geminiTurnFinished = true;
+      if (savedChunks.length >= 3) {
+        runChunkedCachedTurn(null, savedChunks, true);
+      } else {
+        setVoiceState(isMuted ? 'idle' : 'listening', isMuted ? 'MIC MUTED • TYPE OR UNMUTE' : 'HEARING... TALK NOW');
+        scheduleIdleGuardrail();
+      }
+    }, RESPONSE_WATCHDOG_MS);
+  }
+
+  function encodeWav16kBase64(pcmBuffers) {
+    let totalSamples = 0;
+    const views = pcmBuffers.map(b => new Int16Array(b));
+    for (const v of views) totalSamples += v.length;
+    const dataBytes = totalSamples * 2;
+    const buf = new ArrayBuffer(44 + dataBytes);
+    const dv = new DataView(buf);
+    const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) dv.setUint8(off + i, s.charCodeAt(i)); };
+    writeStr(0, 'RIFF');
+    dv.setUint32(4, 36 + dataBytes, true);
+    writeStr(8, 'WAVE');
+    writeStr(12, 'fmt ');
+    dv.setUint32(16, 16, true);
+    dv.setUint16(20, 1, true);
+    dv.setUint16(22, 1, true);
+    dv.setUint32(24, 16000, true);
+    dv.setUint32(28, 32000, true);
+    dv.setUint16(32, 2, true);
+    dv.setUint16(34, 16, true);
+    writeStr(36, 'data');
+    dv.setUint32(40, dataBytes, true);
+    let offset = 44;
+    for (const v of views) {
+      for (let i = 0; i < v.length; i++) {
+        dv.setInt16(offset, v[i], true);
+        offset += 2;
+      }
+    }
+    const u8 = new Uint8Array(buf);
+    let bin = '';
+    const step = 8192;
+    for (let i = 0; i < u8.length; i += step) {
+      bin += String.fromCharCode.apply(null, u8.subarray(i, i + step));
+    }
+    return btoa(bin);
+  }
+
+  async function prewarmHearingPrompt() {
+    if (cachedHearingPrompt) return;
+    try {
+      const res = await fetch('/api/voice-tts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: HEARING_IDLE_MSG, voice_name: 'Puck' })
+      });
+      const data = await res.json();
+      if (data && data.audio_b64) {
+        cachedHearingPrompt = { b64: data.audio_b64, mime: data.mime_type || 'audio/wav' };
+      }
+    } catch (e) {}
+  }
+
+  function playFallbackAudioAndResume(audioB64, mimeType, textFallback, isSilencePrompt) {
+    if (!callActive) return;
+    clearIdleGuardrail();
+    awaitingAiResponse = true;
+    geminiTurnFinished = false;
+    setVoiceState('speaking', isSilencePrompt ? 'HEARING PROMPT • TALK NOW' : 'ANSWERING PHRASE...');
+
+    const finishPhrase = () => {
+      fallbackAudioEl = null;
+      if (!callActive) return;
+      echoGuardUntil = performance.now() + 90;
+      awaitingAiResponse = false;
+      geminiTurnFinished = true;
+      if (queuedTextPrompt || queuedMicPcm.length > 0) {
+        setTimeout(flushQueuedTurn, 95);
+      } else {
+        setVoiceState(isMuted ? 'idle' : 'listening', isMuted ? 'MIC MUTED • TYPE OR UNMUTE' : 'HEARING... TALK NOW');
+        scheduleIdleGuardrail();
+      }
+    };
+
+    if (audioB64) {
+      try {
+        if (fallbackAudioEl) { fallbackAudioEl.pause(); fallbackAudioEl = null; }
+        const a = new Audio(`data:${mimeType || 'audio/wav'};base64,${audioB64}`);
+        fallbackAudioEl = a;
+        a.onended = finishPhrase;
+        a.onerror = () => speakWithWebSpeech(textFallback, finishPhrase);
+        a.play().catch(() => speakWithWebSpeech(textFallback, finishPhrase));
+        return;
+      } catch (e) {}
+    }
+    speakWithWebSpeech(textFallback, finishPhrase);
+  }
+
+  function speakWithWebSpeech(txt, onDone) {
+    if (!('speechSynthesis' in window) || !txt) { onDone(); return; }
+    try {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(String(txt).replace(/\*\*/g, '').replace(/[•*_`#]/g, ' ').trim());
+      u.rate = 1.03;
+      u.onend = onDone;
+      u.onerror = onDone;
+      window.speechSynthesis.speak(u);
+    } catch (e) {
+      onDone();
+    }
+  }
+
+  async function runChunkedCachedTurn(textQuery, pcmChunks, autoRecovered) {
+    if (!callActive) return;
+    clearIdleGuardrail();
+    clearAiWatchdog();
+    awaitingAiResponse = true;
+    geminiTurnFinished = false;
+    setVoiceState('thinking', autoRecovered ? 'RECOVERING VIA CACHE...' : 'LOW-NET CACHE • THINKING...');
+
+    const normKey = textQuery ? textQuery.toLowerCase().replace(/[^\w\s]/g, '').replace(/\s+/g, ' ').trim() : '';
+    if (normKey && localVoiceTurnCache.has(normKey)) {
+      const cached = localVoiceTurnCache.get(normKey);
+      userTranscriptAccum = textQuery;
+      aiTranscriptAccum = cached.answer;
+      updateTranscriptView();
+      if (cached.attachments) voiceAttHolder.innerHTML = buildAttachmentsHtml(cached.attachments);
+      voiceTelLine.textContent = 'Client Audio Cache HIT (0ms) • Offline-Ready';
+      playFallbackAudioAndResume(cached.audio_b64, cached.mime_type, cached.answer, false);
+      return;
+    }
+
+    try {
+      const payload = textQuery
+        ? { query: textQuery, voice_name: 'Puck' }
+        : { audio_b64: encodeWav16kBase64(pcmChunks || []), audio_mime: 'audio/wav', voice_name: 'Puck' };
+      const res = await fetch('/api/voice-turn', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!callActive) return;
+
+      const tTxt = data.transcript || textQuery || '(voice chunk)';
+      const ans = data.answer || "I am hearing you, could you please repeat that once?";
+      userTranscriptAccum = tTxt;
+      aiTranscriptAccum = ans;
+      updateTranscriptView();
+      if (data.attachments && data.attachments.length) {
+        voiceAttHolder.innerHTML = buildAttachmentsHtml(data.attachments);
+      }
+      const cacheTag = (data.telemetry && data.telemetry.cache_status) || 'CACHE';
+      const ttsTag = data.tts_cache || 'TTS';
+      voiceTelLine.textContent = `Chunk Mode · ${cacheTag} + Audio ${ttsTag} · ${(data.telemetry && data.telemetry.latency_ms) ?? 0}ms`;
+
+      const storeKey = tTxt.toLowerCase().replace(/[^\w\s]/g, '').replace(/\s+/g, ' ').trim();
+      if (storeKey && data.audio_b64) {
+        localVoiceTurnCache.set(storeKey, { answer: ans, audio_b64: data.audio_b64, mime_type: data.mime_type, attachments: data.attachments || [] });
+      }
+      playFallbackAudioAndResume(data.audio_b64, data.mime_type, ans, false);
+    } catch (e) {
+      awaitingAiResponse = false;
+      geminiTurnFinished = true;
+      setVoiceState(isMuted ? 'idle' : 'listening', 'WEAK NETWORK • RETRY OR TYPE');
+      scheduleIdleGuardrail();
+    }
+  }
+
   function flushQueuedTurn() {
-    if (!callActive || !liveWs || liveWs.readyState !== WebSocket.OPEN) return;
-    if (isAiCurrentlyPlaying() || awaitingAiResponse) return;
+    if (!callActive) return;
+    if (isAiCurrentlyPlaying() || awaitingAiResponse || !geminiTurnFinished) return;
+
+    const wsReady = !lowNetMode && liveWs && liveWs.readyState === WebSocket.OPEN;
 
     if (queuedTextPrompt) {
       const txt = queuedTextPrompt;
       queuedTextPrompt = '';
       queuedMicPcm = [];
       isQueueRecording = false;
+      if (!wsReady) {
+        runChunkedCachedTurn(txt, null, false);
+        return;
+      }
       awaitingAiResponse = true;
+      geminiTurnFinished = false;
       userTranscriptAccum = txt;
       aiTranscriptAccum = '';
       updateTranscriptView();
-      setVoiceState('thinking', 'REPLYING FAST...');
+      setVoiceState('thinking', 'ANSWERING NEXT PHRASE...');
+      startAiWatchdog();
       liveWs.send(JSON.stringify({ type: 'text', text: txt }));
       return;
     }
@@ -453,18 +677,33 @@ registerProcessor('pushkar-pcm-player', PcmStreamPlayer);
       isQueueRecording = false;
       idleCheckinCount = 0;
       clearIdleGuardrail();
+
+      if (!wsReady) {
+        if (!stillSpeaking) {
+          runChunkedCachedTurn(null, chunks, false);
+        } else {
+          isUserSpeaking = true;
+          activeUtteranceChunks = chunks;
+          lastVoiceAt = performance.now();
+          setVoiceState('thinking', 'HEARING YOUR PHRASE...');
+        }
+        return;
+      }
+
+      activeUtteranceChunks = chunks.slice(-160);
       for (const buf of chunks) {
         liveWs.send(buf);
       }
       if (stillSpeaking) {
-        // User is still mid-question: hand off seamlessly to live stream without cutting them off
         isUserSpeaking = true;
         lastVoiceAt = performance.now();
-        setVoiceState('thinking', 'HEARING YOU...');
+        setVoiceState('thinking', 'HEARING YOUR PHRASE...');
       } else {
         isUserSpeaking = false;
         awaitingAiResponse = true;
+        geminiTurnFinished = false;
         setVoiceState('thinking', 'ANSWERING YOUR QUESTION...');
+        startAiWatchdog();
         liveWs.send(JSON.stringify({ type: 'end_audio' }));
       }
     }
@@ -478,22 +717,27 @@ registerProcessor('pushkar-pcm-player', PcmStreamPlayer);
   }
 
   function isAiCurrentlyPlaying() {
-    return workletPlaying || activeSources.length > 0;
+    return workletPlaying || activeSources.length > 0 || fallbackAudioEl !== null;
   }
 
   function scheduleIdleGuardrail() {
     clearIdleGuardrail();
-    if (!callActive || isMuted || !liveWs || liveWs.readyState !== WebSocket.OPEN) return;
+    if (!callActive || isMuted) return;
     if (isUserSpeaking || awaitingAiResponse || isAiCurrentlyPlaying()) return;
     if (idleCheckinCount >= 2) return;
     idleTimer = setTimeout(() => {
       idleTimer = null;
-      if (!callActive || isMuted || !liveWs || liveWs.readyState !== WebSocket.OPEN) return;
+      if (!callActive || isMuted) return;
       if (isUserSpeaking || awaitingAiResponse || isAiCurrentlyPlaying()) return;
-      awaitingAiResponse = true;
-      setVoiceState('thinking', 'CHECKING IN • 5S GUARDRAIL');
-      liveWs.send(JSON.stringify({ type: 'idle_checkin', count: idleCheckinCount }));
       idleCheckinCount += 1;
+      aiTranscriptAccum = HEARING_IDLE_MSG;
+      updateTranscriptView();
+      playFallbackAudioAndResume(
+        cachedHearingPrompt ? cachedHearingPrompt.b64 : null,
+        cachedHearingPrompt ? cachedHearingPrompt.mime : null,
+        HEARING_IDLE_MSG,
+        true
+      );
     }, IDLE_GUARDRAIL_MS);
   }
 
@@ -516,6 +760,11 @@ registerProcessor('pushkar-pcm-player', PcmStreamPlayer);
   }
 
   function stopPlaybackQueue() {
+    if (fallbackAudioEl) {
+      try { fallbackAudioEl.pause(); } catch (e) {}
+      fallbackAudioEl = null;
+    }
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     if (workletNode) {
       try { workletNode.port.postMessage({ type: 'clear' }); } catch (e) {}
     }
@@ -556,12 +805,16 @@ registerProcessor('pushkar-pcm-player', PcmStreamPlayer);
     src.onended = () => {
       activeSources = activeSources.filter(x => x !== src);
       if (callActive && activeSources.length === 0) {
+        if (!geminiTurnFinished) {
+          setVoiceState('thinking', 'BUFFERING SMOOTH AUDIO...');
+          return;
+        }
         echoGuardUntil = performance.now() + 90;
         awaitingAiResponse = false;
         if (queuedTextPrompt || queuedMicPcm.length > 0) {
           setTimeout(flushQueuedTurn, 95);
         } else {
-          setVoiceState(isMuted ? 'idle' : 'listening', isMuted ? 'MIC MUTED • TYPE OR UNMUTE' : 'LISTENING • ASK ANY QUESTION');
+          setVoiceState(isMuted ? 'idle' : 'listening', isMuted ? 'MIC MUTED • TYPE OR UNMUTE' : 'HEARING... TALK NOW');
           scheduleIdleGuardrail();
         }
       }
@@ -577,7 +830,14 @@ registerProcessor('pushkar-pcm-player', PcmStreamPlayer);
     pushBinaryPcm24k(bytes.buffer);
   }
 
-  function downsampleTo16kPcm(float32, srcRate) {
+  function boostAndDownsample16k(float32, srcRate, rms) {
+    // Low-Voice Boost: amplify quiet voices / whispers smoothly toward natural speech loudness with tanh soft clip
+    let gain = 1.0;
+    if (lowVoiceMode && rms > 0.0012 && rms < 0.065) {
+      gain = Math.min(4.6, 0.085 / Math.max(rms, 0.002));
+    } else if (!lowVoiceMode && rms > 0.003 && rms < 0.03) {
+      gain = Math.min(2.2, 0.06 / Math.max(rms, 0.003));
+    }
     const ratio = srcRate / 16000;
     const newLen = Math.max(1, Math.floor(float32.length / ratio));
     const out = new Int16Array(newLen);
@@ -586,9 +846,9 @@ registerProcessor('pushkar-pcm-player', PcmStreamPlayer);
       const end = Math.min(float32.length, Math.max(start + 1, Math.floor((i + 1) * ratio)));
       let acc = 0;
       for (let j = start; j < end; j++) acc += float32[j];
-      const avg = acc / (end - start);
-      const clamped = Math.max(-1, Math.min(1, avg));
-      out[i] = clamped < 0 ? clamped * 0x8000 : clamped * 0x7fff;
+      const avg = (acc / (end - start)) * gain;
+      const soft = gain > 1.2 ? Math.tanh(avg * 1.15) : Math.max(-1, Math.min(1, avg));
+      out[i] = soft < 0 ? soft * 0x8000 : soft * 0x7fff;
     }
     return out;
   }
@@ -607,29 +867,42 @@ registerProcessor('pushkar-pcm-player', PcmStreamPlayer);
       if (!callActive) { micStream.getTracks().forEach(t => t.stop()); return; }
       if (audioCtx && audioCtx.state === 'suspended') await audioCtx.resume();
 
-      noiseFloor = 0.0035;
+      noiseFloor = 0.0018;
       preRollRing = [];
+      activeUtteranceChunks = [];
       isUserSpeaking = false;
       let keepAliveTick = 0;
 
       micSource = audioCtx.createMediaStreamSource(micStream);
+      // Hardware-style web audio compressor boosts quiet voices cleanly while taming loud peaks
+      micCompressor = audioCtx.createDynamicsCompressor();
+      micCompressor.threshold.value = -38;
+      micCompressor.knee.value = 24;
+      micCompressor.ratio.value = 6;
+      micCompressor.attack.value = 0.004;
+      micCompressor.release.value = 0.16;
+
       micProcessor = audioCtx.createScriptProcessor(2048, 1, 1);
       micProcessor.onaudioprocess = evt => {
-        if (!callActive || isMuted || !liveWs || liveWs.readyState !== WebSocket.OPEN) return;
+        if (!callActive || isMuted) return;
+        const wsReady = !lowNetMode && liveWs && liveWs.readyState === WebSocket.OPEN;
+        if (!lowNetMode && !wsReady) return;
+
         const inputData = evt.inputBuffer.getChannelData(0);
         let sumSq = 0;
         for (let i = 0; i < inputData.length; i++) sumSq += inputData[i] * inputData[i];
         const rms = Math.sqrt(sumSq / inputData.length);
 
-        const pcm16 = downsampleTo16kPcm(inputData, audioCtx.sampleRate);
+        const pcm16 = boostAndDownsample16k(inputData, audioCtx.sampleRate, rms);
         const now = performance.now();
-        const aiBusy = isAiCurrentlyPlaying() || awaitingAiResponse || now < echoGuardUntil;
-        const clampedFloor = Math.min(0.014, noiseFloor);
-        const speechThreshold = Math.max(0.0055, clampedFloor * 2.1);
+        const aiBusy = isAiCurrentlyPlaying() || awaitingAiResponse || !geminiTurnFinished || now < echoGuardUntil;
+        const clampedFloor = Math.min(lowVoiceMode ? 0.008 : 0.014, noiseFloor);
+        const minSpeech = lowVoiceMode ? 0.0019 : 0.0042;
+        const speechThreshold = Math.max(minSpeech, clampedFloor * (lowVoiceMode ? 1.75 : 2.1));
 
-        // Non-overlapping turn guardrail: finish active sentence cleanly, queue next spoken question!
+        // Non-overlapping turn guardrail: finish current AI phrase completely, queue spoken next question!
         if (aiBusy && !isUserSpeaking) {
-          const queueThresh = Math.max(0.018, clampedFloor * 3.0);
+          const queueThresh = Math.max(lowVoiceMode ? 0.0055 : 0.011, clampedFloor * (lowVoiceMode ? 2.4 : 2.8));
           if (rms > queueThresh) {
             if (!isQueueRecording) {
               isQueueRecording = true;
@@ -637,7 +910,7 @@ registerProcessor('pushkar-pcm-player', PcmStreamPlayer);
             }
             lastQueuedVoiceAt = now;
             if (queuedMicPcm.length < 220) queuedMicPcm.push(pcm16.buffer);
-            setVoiceState('speaking', 'FINISHING REPLY • QUEUED YOURS');
+            setVoiceState('speaking', 'COMPLETING PHRASE • QUEUED NEXT');
           } else if (isQueueRecording) {
             if (now - lastQueuedVoiceAt < FAST_END_MS && queuedMicPcm.length < 220) {
               queuedMicPcm.push(pcm16.buffer);
@@ -648,53 +921,63 @@ registerProcessor('pushkar-pcm-player', PcmStreamPlayer);
             preRollRing.push(pcm16.buffer);
             if (preRollRing.length > PRE_ROLL_MAX) preRollRing.shift();
           }
-          if (!isAiCurrentlyPlaying() && !awaitingAiResponse && now >= echoGuardUntil && queuedMicPcm.length > 0 && !isQueueRecording) {
+          if (!isAiCurrentlyPlaying() && !awaitingAiResponse && geminiTurnFinished && now >= echoGuardUntil && queuedMicPcm.length > 0 && !isQueueRecording) {
             flushQueuedTurn();
           }
           return;
         }
 
         if (!isUserSpeaking) {
-          // Adapt ambient noise floor slowly (capped so room noise can never block voice)
           if (rms < speechThreshold) {
-            noiseFloor = Math.min(0.014, noiseFloor * 0.95 + rms * 0.05);
+            noiseFloor = Math.min(0.012, noiseFloor * 0.94 + rms * 0.06);
           }
           preRollRing.push(pcm16.buffer);
           if (preRollRing.length > PRE_ROLL_MAX) preRollRing.shift();
 
           if (rms > speechThreshold) {
             isUserSpeaking = true;
-            loudHoldCount = 0;
             idleCheckinCount = 0;
             lastVoiceAt = now;
+            activeUtteranceChunks = [];
             clearIdleGuardrail();
-            setVoiceState('thinking', 'HEARING YOU...');
+            setVoiceState('thinking', 'HEARING YOUR PHRASE...');
             while (preRollRing.length) {
-              liveWs.send(preRollRing.shift());
+              const prBuf = preRollRing.shift();
+              activeUtteranceChunks.push(prBuf);
+              if (wsReady) liveWs.send(prBuf);
             }
-          } else {
-            loudHoldCount = 0;
-            // Periodic clean silence heartbeat prevents 1008 inactivity disconnects without feeding fan hiss
+          } else if (wsReady) {
+            // Periodic silence frame keeps Gemini Live session healthy without room hiss
             keepAliveTick += 1;
             if (keepAliveTick % 8 === 0) {
               liveWs.send(new Int16Array(pcm16.length).buffer);
             }
           }
         } else {
-          liveWs.send(pcm16.buffer);
-          if (rms > speechThreshold * 0.75) {
+          if (activeUtteranceChunks.length < 220) activeUtteranceChunks.push(pcm16.buffer);
+          if (wsReady) liveWs.send(pcm16.buffer);
+          if (rms > speechThreshold * 0.7) {
             lastVoiceAt = now;
           } else if (now - lastVoiceAt >= FAST_END_MS) {
             isUserSpeaking = false;
-            awaitingAiResponse = true;
             preRollRing = [];
-            liveWs.send(JSON.stringify({ type: 'end_audio' }));
-            setVoiceState('thinking', 'GENERATING SMOOTH REPLY...');
+            const capturedChunks = activeUtteranceChunks.slice();
+            if (!wsReady || lowNetMode) {
+              activeUtteranceChunks = [];
+              runChunkedCachedTurn(null, capturedChunks, false);
+            } else {
+              awaitingAiResponse = true;
+              geminiTurnFinished = false;
+              liveWs.send(JSON.stringify({ type: 'end_audio' }));
+              setVoiceState('thinking', 'ANSWERING PHRASE...');
+              startAiWatchdog();
+            }
           }
         }
       };
-      micSource.connect(micProcessor);
-      // Connect to a muted gain node to keep ScriptProcessor active without local echo
+
+      micSource.connect(micCompressor);
+      micCompressor.connect(micProcessor);
       const silentGain = audioCtx.createGain();
       silentGain.gain.value = 0;
       micProcessor.connect(silentGain);
@@ -706,20 +989,172 @@ registerProcessor('pushkar-pcm-player', PcmStreamPlayer);
     }
   }
 
+  function switchToLowNetMode(reasonText) {
+    lowNetMode = true;
+    voiceLowNetBtn.classList.add('is-on');
+    voiceLowNetLabel.textContent = 'Network: Low-Net Cache';
+    if (liveWs) { try { liveWs.close(); } catch (e) {} liveWs = null; }
+    clearAiWatchdog();
+    awaitingAiResponse = false;
+    geminiTurnFinished = true;
+    voiceTelLine.textContent = reasonText || 'Low-Net Chunk + Redis Cache Active (Works on 2G/3G)';
+    if (!micStream) startMicStreaming();
+    setVoiceState(isMuted ? 'idle' : 'listening', isMuted ? 'MIC MUTED • TYPE OR UNMUTE' : 'HEARING... TALK NOW');
+    scheduleIdleGuardrail();
+  }
+
+  function connectLiveSocket(isReconnect) {
+    if (!callActive || lowNetMode) return;
+    if (liveWs) { try { liveWs.close(); } catch (e) {} liveWs = null; }
+    const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+    const ws = new WebSocket(`${proto}://${location.host}/ws/voice?fmt=bin`);
+    ws.binaryType = 'arraybuffer';
+    liveWs = ws;
+
+    const connectTimeout = setTimeout(() => {
+      if (!callActive || lowNetMode) return;
+      if (ws.readyState !== WebSocket.OPEN) {
+        try { ws.close(); } catch (e) {}
+        switchToLowNetMode('Slow WebSocket detected — switched to Low-Net Chunk + Cache Mode');
+      }
+    }, 4500);
+
+    ws.onmessage = evt => {
+      if (!callActive || liveWs !== ws) return;
+      clearTimeout(connectTimeout);
+      if (evt.data instanceof ArrayBuffer) {
+        clearIdleGuardrail();
+        clearAiWatchdog();
+        geminiTurnFinished = false;
+        pendingTurnAudioBytes += evt.data.byteLength;
+        pushBinaryPcm24k(evt.data);
+        return;
+      }
+      const msg = JSON.parse(evt.data);
+      if (msg.type === 'ready') {
+        wsReconnectAttempts = 0;
+        voiceTelLine.textContent = `Live: ${msg.model} · Low-Voice AGC + Smooth AudioWorklet + Cache`;
+        turnCompletedFlag = false;
+        geminiTurnFinished = true;
+        pendingTurnAudioBytes = 0;
+        awaitingAiResponse = !msg.reconnected && !isReconnect;
+        if (!msg.reconnected && !isReconnect) {
+          idleCheckinCount = 0;
+          startAiWatchdog();
+        }
+        clearIdleGuardrail();
+        setVoiceState(isMuted ? 'idle' : 'listening', isMuted ? 'MIC MUTED • TYPE OR UNMUTE' : 'HEARING... TALK NOW');
+        if (!micStream) startMicStreaming();
+      } else if (msg.type === 'audio' && msg.b64) {
+        clearIdleGuardrail();
+        clearAiWatchdog();
+        geminiTurnFinished = false;
+        pendingTurnAudioBytes += msg.b64.length;
+        playPcm24kChunk(msg.b64);
+      } else if (msg.type === 'input_transcript' && msg.text) {
+        clearIdleGuardrail();
+        clearAiWatchdog();
+        idleCheckinCount = 0;
+        if (turnCompletedFlag) {
+          userTranscriptAccum = '';
+          aiTranscriptAccum = '';
+          turnCompletedFlag = false;
+        }
+        userTranscriptAccum += ' ' + msg.text;
+        aiTranscriptAccum = '';
+        updateTranscriptView();
+      } else if (msg.type === 'output_transcript' && msg.text) {
+        clearIdleGuardrail();
+        clearAiWatchdog();
+        if (turnCompletedFlag) {
+          aiTranscriptAccum = '';
+          turnCompletedFlag = false;
+        }
+        aiTranscriptAccum += msg.text;
+        updateTranscriptView();
+      } else if (msg.type === 'attachments' && msg.attachments) {
+        voiceAttHolder.innerHTML = buildAttachmentsHtml(msg.attachments);
+      } else if (msg.type === 'interrupted') {
+        clearAiWatchdog();
+        pendingTurnAudioBytes = 0;
+        stopPlaybackQueue();
+        aiTranscriptAccum = '';
+        turnCompletedFlag = false;
+        geminiTurnFinished = true;
+        awaitingAiResponse = false;
+        setVoiceState('listening', 'HEARING... TALK NOW');
+      } else if (msg.type === 'turn_complete') {
+        clearAiWatchdog();
+        turnCompletedFlag = true;
+        geminiTurnFinished = true;
+        awaitingAiResponse = false;
+        activeUtteranceChunks = [];
+        const hadAudio = pendingTurnAudioBytes > 0;
+        pendingTurnAudioBytes = 0;
+        if (workletNode) {
+          workletNode.port.postMessage({ type: 'flush' });
+        }
+        if (!hadAudio && !isAiCurrentlyPlaying()) {
+          if (queuedTextPrompt || queuedMicPcm.length > 0) {
+            flushQueuedTurn();
+          } else {
+            setVoiceState(isMuted ? 'idle' : 'listening', isMuted ? 'MIC MUTED • TYPE OR UNMUTE' : 'HEARING... TALK NOW');
+            scheduleIdleGuardrail();
+          }
+        }
+      } else if (msg.type === 'error') {
+        clearIdleGuardrail();
+        clearAiWatchdog();
+        awaitingAiResponse = false;
+        geminiTurnFinished = true;
+        switchToLowNetMode('Live stream hit limit — continuing seamlessly in Low-Net Chunk + Cache Mode');
+      }
+    };
+
+    ws.onerror = () => {
+      clearTimeout(connectTimeout);
+    };
+
+    ws.onclose = () => {
+      clearTimeout(connectTimeout);
+      clearIdleGuardrail();
+      clearAiWatchdog();
+      if (!callActive || lowNetMode || liveWs !== ws) return;
+      wsReconnectAttempts += 1;
+      if (wsReconnectAttempts <= 2) {
+        setVoiceState('thinking', 'RECONNECTING STREAM...');
+        setTimeout(() => connectLiveSocket(true), 450);
+      } else {
+        switchToLowNetMode('Weak signal detected — switched automatically to Low-Net Chunk + Cache Mode');
+      }
+    };
+  }
+
   async function startVoiceCall() {
     if (callActive) return;
     callActive = true;
     isMuted = false;
+    wsReconnectAttempts = 0;
+    geminiTurnFinished = true;
     userTranscriptAccum = '';
     aiTranscriptAccum = '';
+    activeUtteranceChunks = [];
     voiceMuteLabel.textContent = 'Mic Live';
     voiceMuteBtn.classList.remove('is-listening');
+    voiceLowVoiceBtn.classList.toggle('is-on', lowVoiceMode);
+    voiceLowVoiceLabel.textContent = lowVoiceMode ? 'Low Voice: ON' : 'Low Voice: OFF';
+    voiceLowNetBtn.classList.toggle('is-on', lowNetMode);
+    voiceLowNetLabel.textContent = lowNetMode ? 'Network: Low-Net Cache' : 'Network: Auto';
     voiceAttHolder.innerHTML = '';
-    voiceTranscriptBox.textContent = 'Connecting real-time Gemini Live voice stream...';
+    voiceTranscriptBox.textContent = lowNetMode
+      ? 'Low-Net Chunk + Cache Mode ready — speak cleanly when Hearing appears.'
+      : 'Connecting voice call...';
     callBackdrop.classList.add('is-open');
     callBackdrop.setAttribute('aria-hidden', 'false');
     quickVoiceBtn.classList.add('is-listening');
-    setVoiceState('thinking', 'CONNECTING • GEMINI LIVE');
+    setVoiceState('thinking', 'CONNECTING VOICE...');
+
+    prewarmHearingPrompt();
 
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     audioCtx = new AudioCtx({ latencyHint: 'interactive' });
@@ -742,20 +1177,26 @@ registerProcessor('pushkar-pcm-player', PcmStreamPlayer);
             workletPlaying = !!d.active;
             if (callActive && workletPlaying) {
               clearIdleGuardrail();
+              clearAiWatchdog();
               const s = 1 + (d.level || 0) * 0.14;
               voiceOrb.style.transform = `scale(${s.toFixed(3)})`;
-              setVoiceState('speaking', 'SPEAKING • STUDIO SMOOTH');
+              setVoiceState('speaking', 'ANSWERING PHRASE...');
             } else if (callActive && !workletPlaying) {
-              pendingTurnAudioBytes = 0;
               voiceOrb.style.transform = '';
+              // Only finish turn & advance queued speech once Gemini actually finished this phrase!
+              if (!d.drained && !geminiTurnFinished) {
+                setVoiceState('thinking', 'BUFFERING SMOOTH AUDIO...');
+                return;
+              }
+              pendingTurnAudioBytes = 0;
               echoGuardUntil = performance.now() + 90;
               if (!isUserSpeaking) {
                 awaitingAiResponse = false;
                 if (queuedTextPrompt || queuedMicPcm.length > 0) {
-                  setVoiceState('thinking', isQueueRecording ? 'LISTENING TO YOU...' : 'FINISHING TURN • ANSWERING...');
+                  setVoiceState('thinking', isQueueRecording ? 'HEARING YOUR PHRASE...' : 'ANSWERING QUEUED NEXT...');
                   setTimeout(flushQueuedTurn, 95);
                 } else {
-                  setVoiceState(isMuted ? 'idle' : 'listening', isMuted ? 'MIC MUTED • TYPE OR UNMUTE' : 'LISTENING • ASK NEXT QUESTION');
+                  setVoiceState(isMuted ? 'idle' : 'listening', isMuted ? 'MIC MUTED • TYPE OR UNMUTE' : 'HEARING... TALK NOW');
                   scheduleIdleGuardrail();
                 }
               }
@@ -767,106 +1208,28 @@ registerProcessor('pushkar-pcm-player', PcmStreamPlayer);
       }
     }
 
-    const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-    liveWs = new WebSocket(`${proto}://${location.host}/ws/voice?fmt=bin`);
-    liveWs.binaryType = 'arraybuffer';
-
-    liveWs.onmessage = evt => {
-      if (!callActive) return;
-      if (evt.data instanceof ArrayBuffer) {
-        clearIdleGuardrail();
-        pendingTurnAudioBytes += evt.data.byteLength;
-        pushBinaryPcm24k(evt.data);
-        return;
-      }
-      const msg = JSON.parse(evt.data);
-      if (msg.type === 'ready') {
-        voiceTelLine.textContent = `Live: ${msg.model} · 220ms Smooth AudioWorklet + Parallel Queue`;
-        turnCompletedFlag = false;
-        pendingTurnAudioBytes = 0;
-        awaitingAiResponse = !msg.reconnected;
-        if (!msg.reconnected) idleCheckinCount = 0;
-        clearIdleGuardrail();
-        setVoiceState(isMuted ? 'idle' : 'listening', isMuted ? 'MIC MUTED • TYPE OR UNMUTE' : 'LISTENING • SPEAK ANY LANGUAGE');
-        if (!micStream) startMicStreaming();
-      } else if (msg.type === 'audio' && msg.b64) {
-        clearIdleGuardrail();
-        pendingTurnAudioBytes += msg.b64.length;
-        playPcm24kChunk(msg.b64);
-      } else if (msg.type === 'input_transcript' && msg.text) {
-        clearIdleGuardrail();
-        idleCheckinCount = 0;
-        if (turnCompletedFlag) {
-          userTranscriptAccum = '';
-          aiTranscriptAccum = '';
-          turnCompletedFlag = false;
-        }
-        userTranscriptAccum += ' ' + msg.text;
-        aiTranscriptAccum = '';
-        updateTranscriptView();
-      } else if (msg.type === 'output_transcript' && msg.text) {
-        clearIdleGuardrail();
-        if (turnCompletedFlag) {
-          aiTranscriptAccum = '';
-          turnCompletedFlag = false;
-        }
-        aiTranscriptAccum += msg.text;
-        updateTranscriptView();
-      } else if (msg.type === 'attachments' && msg.attachments) {
-        voiceAttHolder.innerHTML = buildAttachmentsHtml(msg.attachments);
-      } else if (msg.type === 'interrupted') {
-        pendingTurnAudioBytes = 0;
-        stopPlaybackQueue();
-        aiTranscriptAccum = '';
-        turnCompletedFlag = false;
-        awaitingAiResponse = false;
-        setVoiceState('listening', 'LISTENING • INTERRUPTED');
-      } else if (msg.type === 'turn_complete') {
-        turnCompletedFlag = true;
-        awaitingAiResponse = false;
-        const hadAudio = pendingTurnAudioBytes > 0;
-        pendingTurnAudioBytes = 0;
-        if (workletNode) {
-          workletNode.port.postMessage({ type: 'flush' });
-        }
-        if (!hadAudio && !isAiCurrentlyPlaying()) {
-          setVoiceState(isMuted ? 'idle' : 'listening', isMuted ? 'MIC MUTED • TYPE OR UNMUTE' : 'LISTENING • ASK NEXT QUESTION');
-          scheduleIdleGuardrail();
-        }
-      } else if (msg.type === 'error') {
-        clearIdleGuardrail();
-        awaitingAiResponse = false;
-        voiceTranscriptBox.textContent = msg.message || 'Voice stream interrupted.';
-        setVoiceState('idle', 'RECONNECT OR USE CHAT');
-      }
-    };
-
-    liveWs.onerror = () => {
-      if (callActive) {
-        voiceTranscriptBox.textContent = 'Voice WebSocket connection interrupted — please retry or use Chat.';
-        setVoiceState('idle', 'CONNECTION ERROR');
-      }
-    };
-
-    liveWs.onclose = () => {
-      clearIdleGuardrail();
-      if (callActive) {
-        voiceTelLine.textContent = 'Session ended — tap End Call & reopen Voice Call to continue';
-        setVoiceState('idle', 'DISCONNECTED • REOPEN TO CALL');
-      }
-    };
+    if (lowNetMode) {
+      switchToLowNetMode('Low-Net Chunk + Redis Cache Active');
+      runChunkedCachedTurn('Hello', null, false);
+    } else {
+      connectLiveSocket(false);
+    }
   }
 
   function endVoiceCall() {
     callActive = false;
     clearIdleGuardrail();
+    clearAiWatchdog();
     isUserSpeaking = false;
     awaitingAiResponse = false;
+    geminiTurnFinished = true;
     queuedMicPcm = [];
+    activeUtteranceChunks = [];
     isQueueRecording = false;
     queuedTextPrompt = '';
     stopPlaybackQueue();
     if (micProcessor) { try { micProcessor.disconnect(); } catch (e) {} micProcessor = null; }
+    if (micCompressor) { try { micCompressor.disconnect(); } catch (e) {} micCompressor = null; }
     if (micSource) { try { micSource.disconnect(); } catch (e) {} micSource = null; }
     if (workletNode) { try { workletNode.disconnect(); } catch (e) {} workletNode = null; }
     if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
@@ -878,11 +1241,29 @@ registerProcessor('pushkar-pcm-player', PcmStreamPlayer);
     setVoiceState('idle', 'ENDED');
   }
 
+  voiceLowVoiceBtn.addEventListener('click', () => {
+    lowVoiceMode = !lowVoiceMode;
+    voiceLowVoiceBtn.classList.toggle('is-on', lowVoiceMode);
+    voiceLowVoiceLabel.textContent = lowVoiceMode ? 'Low Voice: ON' : 'Low Voice: OFF';
+  });
+
+  voiceLowNetBtn.addEventListener('click', () => {
+    if (!lowNetMode) {
+      switchToLowNetMode('Manual Low-Net Chunk + Redis Cache Active');
+    } else {
+      lowNetMode = false;
+      wsReconnectAttempts = 0;
+      voiceLowNetBtn.classList.remove('is-on');
+      voiceLowNetLabel.textContent = 'Network: Auto';
+      if (callActive) connectLiveSocket(true);
+    }
+  });
+
   voiceMuteBtn.addEventListener('click', () => {
     isMuted = !isMuted;
     voiceMuteLabel.textContent = isMuted ? 'Muted (Tap)' : 'Mic Live';
     voiceMuteBtn.classList.toggle('is-listening', isMuted);
-    setVoiceState(isMuted ? 'idle' : 'listening', isMuted ? 'MIC MUTED • TYPE OR UNMUTE' : 'LISTENING • SPEAK ANY LANGUAGE');
+    setVoiceState(isMuted ? 'idle' : 'listening', isMuted ? 'MIC MUTED • TYPE OR UNMUTE' : 'HEARING... TALK NOW');
     if (isMuted) {
       isUserSpeaking = false;
       clearIdleGuardrail();
@@ -894,20 +1275,27 @@ registerProcessor('pushkar-pcm-player', PcmStreamPlayer);
   voiceTextForm.addEventListener('submit', e => {
     e.preventDefault();
     const txt = (voiceTextInput.value || '').trim();
-    if (!txt || !liveWs || liveWs.readyState !== WebSocket.OPEN) return;
+    if (!txt || !callActive) return;
     voiceTextInput.value = '';
     clearIdleGuardrail();
     idleCheckinCount = 0;
-    if (isAiCurrentlyPlaying() || awaitingAiResponse) {
+    const wsReady = !lowNetMode && liveWs && liveWs.readyState === WebSocket.OPEN;
+    if (isAiCurrentlyPlaying() || awaitingAiResponse || !geminiTurnFinished) {
       queuedTextPrompt = txt;
-      setVoiceState('speaking', 'FINISHING REPLY • QUEUED YOURS');
+      setVoiceState('speaking', 'COMPLETING PHRASE • QUEUED NEXT');
+      return;
+    }
+    if (!wsReady) {
+      runChunkedCachedTurn(txt, null, false);
       return;
     }
     awaitingAiResponse = true;
+    geminiTurnFinished = false;
     userTranscriptAccum = txt;
     aiTranscriptAccum = '';
     updateTranscriptView();
-    setVoiceState('thinking', 'REPLYING FAST...');
+    setVoiceState('thinking', 'ANSWERING FAST...');
+    startAiWatchdog();
     liveWs.send(JSON.stringify({ type: 'text', text: txt }));
   });
 

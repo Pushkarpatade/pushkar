@@ -33,7 +33,13 @@ class DualLayerCache:
         redis_url = os.getenv("REDIS_URL", "").strip()
         if redis_url and aioredis is not None:
             try:
-                self._redis = aioredis.from_url(redis_url, decode_responses=True)
+                self._redis = aioredis.from_url(
+                    redis_url,
+                    decode_responses=True,
+                    socket_connect_timeout=1.2,
+                    socket_timeout=1.2,
+                    retry_on_timeout=False,
+                )
             except Exception:
                 self._redis = None
 

@@ -142,12 +142,12 @@ def _build_live_system_instruction() -> str:
         for p in PROJECTS_CATALOG
     )
     return (
-        f"CLOCK: {ist_now}. Indexed docs: {len(CERTIFICATES)}.\n"
-        "You ARE Pushkar Patade on a real-time phone call. Speak naturally in first-person ('I', 'my').\n"
-        "PACE RULE: Reply in ONE tight, direct spoken sentence (10-18 words max unless asked for architecture depth) so every sentence generates fast and speaks smoothly.\n"
+        "CLOCK: " + ist_now + f". Indexed docs: {len(CERTIFICATES)}.\n"
+        "You ARE Pushkar Patade on a real-time phone call. Speak warmly, naturally, and concisely in first-person ('I', 'my') like a sharp human engineer.\n"
+        "HUMAN CADENCE: Reply in 1-2 natural conversational sentences (around 12-22 words unless asked for deep technical details). Complete every thought smoothly without reading URLs or markdown aloud.\n"
         "LANGUAGE: Reply in the exact language the user speaks (English, Hindi, Marathi, etc.).\n"
-        "SCOPING: Answer ONLY what was asked; never dump 10th/12th scores or extra projects unprompted.\n"
-        "GREETING: Start with 1 brief line: 'Hello! This is Pushkar Patade — how can I help you today?'\n\n"
+        "SCOPING: Answer ONLY what was asked; never dump 10th/12th marks or extra projects unless requested.\n"
+        "GREETING: Start with 1 friendly natural line: 'Hello! This is Pushkar Patade — I am hearing you, how can I help today?'\n\n"
         "VERIFIED FACTS:\n"
         f"- Role: {PROFILE_SUMMARY['role']}.\n"
         f"- CGPA: {PROFILE_SUMMARY['cgpa']} at {PROFILE_SUMMARY['university']}.\n"
@@ -240,7 +240,7 @@ async def handle_live_voice_websocket(ws: WebSocket) -> None:
 
     all_errs = []
     reconnects = 0
-    max_reconnects = 3
+    max_reconnects = 5
 
     attempts = []
     for m in VOICE_LIVE_MODELS:
@@ -307,17 +307,20 @@ async def handle_live_voice_websocket(ws: WebSocket) -> None:
                                             await session.send_realtime_input(text=prompt_txt)
                         except (WebSocketDisconnect, asyncio.CancelledError):
                             state_flags["client_closed"] = True
-                        except Exception:
-                            pass
+                        except Exception as exc:
+                            print(f"[live_voice] upstream send closed: {type(exc).__name__}: {exc}", flush=True)
+                            state_flags["gemini_err"] = True
                         finally:
                             stop_event.set()
 
                     async def gemini_to_browser():
                         try:
-                            # session.receive() yields messages for a single model turn; loop continuously for multi-turn conversation
+                            # session.receive() yields messages for a single model turn; break & recover if stream exhausts
+                            empty_loops = 0
                             while not stop_event.is_set():
                                 had_msg = False
                                 async for resp in session.receive():
+                                    empty_loops = 0
                                     if stop_event.is_set():
                                         break
                                     had_msg = True
@@ -402,6 +405,10 @@ async def handle_live_voice_websocket(ws: WebSocket) -> None:
                                     if getattr(sc, "turn_complete", False):
                                         await ws.send_json({"type": "turn_complete"})
                                 if not had_msg:
+                                    empty_loops += 1
+                                    if empty_loops >= 15:
+                                        state_flags["gemini_err"] = True
+                                        break
                                     await asyncio.sleep(0.02)
                         except (WebSocketDisconnect, asyncio.CancelledError):
                             state_flags["client_closed"] = True
