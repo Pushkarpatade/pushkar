@@ -41,6 +41,8 @@ async def static_cache_headers(request: Request, call_next):
     p = request.url.path
     if p.startswith(("/frames/", "/frames_v2/", "/assets/")) and response.status_code == 200:
         response.headers.setdefault("Cache-Control", "public, max-age=604800")
+    elif p == "/" or p.endswith((".html", ".js", ".css")):
+        response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
     return response
 
 

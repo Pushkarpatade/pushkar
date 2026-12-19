@@ -226,9 +226,9 @@ async def handle_live_voice_websocket(ws: WebSocket) -> None:
             activity_handling=types.ActivityHandling.NO_INTERRUPTION,
             automatic_activity_detection=types.AutomaticActivityDetection(
                 start_of_speech_sensitivity=types.StartSensitivity.START_SENSITIVITY_HIGH,
-                end_of_speech_sensitivity=types.EndSensitivity.END_SENSITIVITY_LOW,
-                silence_duration_ms=850,
-                prefix_padding_ms=100,
+                end_of_speech_sensitivity=types.EndSensitivity.END_SENSITIVITY_HIGH,
+                silence_duration_ms=520,
+                prefix_padding_ms=80,
             ),
         ),
         speech_config=types.SpeechConfig(

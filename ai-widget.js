@@ -326,8 +326,8 @@ class PcmStreamPlayer extends AudioWorkletProcessor {
     this.wPos = 0;
     this.count = 0;
     this.readIdx = 0;
-    // Smooth 220ms adaptive jitter buffer (starts fast, absorbs Wi-Fi/4G bursts)
-    this.prebuf = Math.floor(24000 * 0.22);
+    // Smooth 180ms adaptive jitter buffer (starts snappy, absorbs Wi-Fi/4G bursts)
+    this.prebuf = Math.floor(24000 * 0.18);
     this.buffering = true;
     this.playing = false;
     this.turnFlushed = false;
@@ -465,9 +465,9 @@ registerProcessor('pushkar-pcm-player', PcmStreamPlayer);
   let lastQueuedVoiceAt = 0;
   let queuedTextPrompt = '';
   const PRE_ROLL_MAX = 6;
-  const FAST_END_MS = 1350;
+  const FAST_END_MS = 750;
   const IDLE_GUARDRAIL_MS = 9500;
-  const RESPONSE_WATCHDOG_MS = 7500;
+  const RESPONSE_WATCHDOG_MS = 4800;
   let idleTimer = null;
   let idleCheckinCount = 0;
   let drainSafetyTimer = null;
@@ -1024,11 +1024,11 @@ registerProcessor('pushkar-pcm-player', PcmStreamPlayer);
           if (rms > utterancePeakRms) utterancePeakRms = rms;
           if (activeUtteranceChunks.length < 280) activeUtteranceChunks.push(pcm16.buffer);
           if (wsReady) liveWs.send(pcm16.buffer);
-          if (rms > speechThreshold * 0.72) {
+          if (rms > Math.max(speechThreshold * 0.9, clampedFloor * 1.8)) {
             lastVoiceAt = now;
           }
-          // Flush after 1350ms natural human pause OR max 12s phrase guard so UI never hangs
-          if (now - lastVoiceAt >= FAST_END_MS || now - speechStartedAt >= 12000) {
+          // Flush cleanly after 750ms human phrase pause OR 7s max turn length (prevents fan-noise hang!)
+          if (now - lastVoiceAt >= FAST_END_MS || now - speechStartedAt >= 7000) {
             isUserSpeaking = false;
             preRollRing = [];
             const capturedChunks = activeUtteranceChunks.slice();
