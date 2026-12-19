@@ -572,7 +572,7 @@ registerProcessor('pushkar-pcm-player', PcmStreamPlayer);
       geminiTurnFinished = true;
       isUserSpeaking = false;
       loudHoldCount = 0;
-      if (queuedTextPrompt || (queuedMicPcm.length >= 6 && !isQueueRecording)) {
+      if (queuedTextPrompt || (queuedMicPcm.length >= 12 && !isQueueRecording)) {
         setTimeout(flushQueuedTurn, 120);
       } else {
         queuedMicPcm = [];
@@ -713,8 +713,8 @@ registerProcessor('pushkar-pcm-player', PcmStreamPlayer);
       idleCheckinCount = 0;
       clearIdleGuardrail();
 
-      // Ignore brief speaker-echo/click blips (< 6 frames ~250ms) so UI never sticks on queued state
-      if (chunks.length < 6 && !stillSpeaking) {
+      // Ignore brief speaker-echo/click blips (< 12 frames ~500ms) so UI never sticks on queued state
+      if (chunks.length < 12 && !stillSpeaking) {
         setVoiceState(isMuted ? 'idle' : 'listening', isMuted ? 'MIC MUTED • TYPE OR UNMUTE' : 'HEARING... TALK NOW');
         scheduleIdleGuardrail();
         return;
@@ -952,19 +952,21 @@ registerProcessor('pushkar-pcm-player', PcmStreamPlayer);
         const minSpeech = lowVoiceMode ? 0.0065 : 0.011;
         const speechThreshold = Math.max(minSpeech, clampedFloor * (lowVoiceMode ? 2.2 : 2.6));
 
-        // Non-overlapping turn guardrail: high echo-immune threshold so speaker playback never auto-queues!
+        // Non-overlapping turn guardrail: require ~430ms (10 frames) of strong direct voice above speaker echo before queuing!
         if (aiBusy && !isUserSpeaking) {
-          const queueThresh = Math.max(0.075, clampedFloor * 6.5);
+          const queueThresh = Math.max(0.085, clampedFloor * 7.0);
           if (rms > queueThresh) {
             queueHoldCount += 1;
-            if (!isQueueRecording && queueHoldCount >= 6) {
+            if (!isQueueRecording && queueHoldCount >= 10) {
               isQueueRecording = true;
               for (const pr of preRollRing) queuedMicPcm.push(pr);
             }
             if (isQueueRecording) {
               lastQueuedVoiceAt = now;
               if (queuedMicPcm.length < 260) queuedMicPcm.push(pcm16.buffer);
-              setVoiceState('speaking', 'COMPLETING PHRASE • QUEUED NEXT');
+              if (queuedMicPcm.length >= 14) {
+                setVoiceState('speaking', 'COMPLETING PHRASE • QUEUED NEXT');
+              }
             }
           } else if (isQueueRecording) {
             queueHoldCount = 0;
@@ -975,14 +977,13 @@ registerProcessor('pushkar-pcm-player', PcmStreamPlayer);
             }
           } else {
             queueHoldCount = 0;
-            // Track upper ambient floor safely when quiet/no queue speech
             if (rms < speechThreshold) {
               noiseFloor = Math.min(0.06, noiseFloor * 0.96 + rms * 0.04);
             }
             preRollRing.push(pcm16.buffer);
             if (preRollRing.length > PRE_ROLL_MAX) preRollRing.shift();
           }
-          if (!isAiCurrentlyPlaying() && !awaitingAiResponse && geminiTurnFinished && now >= echoGuardUntil && queuedMicPcm.length >= 6 && !isQueueRecording) {
+          if (!isAiCurrentlyPlaying() && !awaitingAiResponse && geminiTurnFinished && now >= echoGuardUntil && queuedMicPcm.length >= 12 && !isQueueRecording) {
             flushQueuedTurn();
           }
           return;
@@ -1288,14 +1289,17 @@ registerProcessor('pushkar-pcm-player', PcmStreamPlayer);
               echoGuardUntil = performance.now() + 450;
               awaitingAiResponse = false;
               if (!isUserSpeaking) {
-                if (queuedMicPcm.length > 0 && queuedMicPcm.length < 6 && !isQueueRecording && !queuedTextPrompt) {
+                if (queuedMicPcm.length > 0 && queuedMicPcm.length < 12 && !isQueueRecording && !queuedTextPrompt) {
                   queuedMicPcm = [];
                   queueHoldCount = 0;
                 }
-                if (queuedTextPrompt || queuedMicPcm.length >= 6 || (queuedMicPcm.length > 0 && isQueueRecording)) {
+                if (queuedTextPrompt || queuedMicPcm.length >= 12 || (queuedMicPcm.length > 0 && isQueueRecording && queuedMicPcm.length >= 10)) {
                   setVoiceState('thinking', isQueueRecording ? 'HEARING YOUR PHRASE...' : 'ANSWERING QUEUED NEXT...');
                   setTimeout(flushQueuedTurn, 110);
                 } else {
+                  queuedMicPcm = [];
+                  isQueueRecording = false;
+                  queueHoldCount = 0;
                   loudHoldCount = 0;
                   setVoiceState(isMuted ? 'idle' : 'listening', isMuted ? 'MIC MUTED • TYPE OR UNMUTE' : 'HEARING... TALK NOW');
                   scheduleIdleGuardrail();
