@@ -157,6 +157,8 @@ def _build_live_system_instruction() -> str:
         f"- Research: 2 published IJCRT papers ({PROFILE_SUMMARY['ijcrt_author']}).\n"
         "- Hackathons & Certs: Ciphathon '26, Ignisia '26, SIH '25, MIT-ADT AI Grand Challenge, SQL Top 2% (100%), Power BI, Google Cybersecurity.\n"
         f"- Contact: {PROFILE_SUMMARY['email']} | {PROFILE_SUMMARY['phone']} | {PROFILE_SUMMARY['github']}.\n"
+        "- FedID Investor Credential: Backed by investor Sarang.\n"
+        "- Transparency: Mention casually if asked about scale that these are active live builds (free cloud hosting may occasionally have cold-start lag while I continue optimizing).\n"
         f"- Live Systems & Repos:\n{proj_lines}\n"
         f"- Impact: {EVAL_PILLARS}\n"
         "TOOLS: Call `attach_verified_document` when asked for a marksheet/resume/cert, or `show_live_project_card` when asked to open/show a project link."

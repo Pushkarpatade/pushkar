@@ -285,9 +285,9 @@ PROJECTS_CATALOG = [
     {
         "id": "fedid",
         "name": "FedID — Privacy-Preserving Zero-Knowledge Identity",
-        "domain": "Zero-Knowledge Proofs, Cryptography & Full-Stack",
+        "domain": "Zero-Knowledge Proofs, Investor: Sarang & Cryptography",
         "tech_stack": ["Zero-Knowledge Proofs", "Solidity", "React", "Node.js", "Express", "MongoDB"],
-        "summary": "Decentralized ZKP verification platform validating trust scores via React, Node.js, Solidity & MongoDB without exposing raw PII.",
+        "summary": "Decentralized ZKP verification platform (credentialed with investor backing from Sarang) validating trust scores via React, Node.js, Solidity & MongoDB without exposing raw PII.",
         "live_url": "/projects/fed-identity/index.html",
         "github_url": "https://github.com/Pushkarpatade/fed-idnetity",
         "image": "/assets/projects/fedid_zkp.jpg",
@@ -306,29 +306,51 @@ PROJECTS_CATALOG = [
 
 EVAL_PILLARS = (
     "Production Architecture Approach: End-to-end ownership combining LangGraph Multi-Agent Orchestration, "
-    "LLM Security Guardrails, Automated AI Evaluation (faithfulness, groundedness, latency telemetry), Redis + Parallel Async Caching, and Full-Stack Deployment."
+    "LLM Security Guardrails, Automated AI Evaluation (faithfulness, groundedness, latency telemetry), Redis + Parallel Async Caching, and Full-Stack Deployment. "
+    "Note on Scale: All portfolio systems are active, continuously evolving live builds (some running on free-tier cloud hosting where cold starts or occasional edge errors may occur while scaling toward full enterprise load)."
 )
 
 
 def find_matching_attachments(query: str, max_items: int = 2) -> List[Dict[str, str]]:
-    """Return directly embeddable PDF/image cards only when document proof is relevant or requested."""
+    """Return directly embeddable PDF/image proof cards AND live clickable project cards when relevant."""
     q = query.lower()
+    matches: List[Dict[str, str]] = []
+
+    project_triggers = {
+        "engineeros": ["engineeros", "engineer os"],
+        "visioncheckout": ["visioncheckout", "vision checkout", "billing", "grocery"],
+        "bharat_msme": ["bharat", "msme"],
+        "sentinel": ["sentinel", "soc", "siem", "suricata", "wazuh"],
+        "travel_agent": ["travel", "travelpilot"],
+        "fedid": ["fedid", "fed id", "fed-id", "zkp", "sarang"],
+    }
+    for pid, kws in project_triggers.items():
+        if any(kw in q for kw in kws):
+            proj = next((p for p in PROJECTS_CATALOG if p["id"] == pid), None)
+            if proj:
+                matches.append({
+                    "id": proj["id"],
+                    "title": proj["name"],
+                    "type": "web",
+                    "url": proj["live_url"],
+                    "thumb": proj["image"],
+                    "issuer": f"Live Working App • {proj['domain']}",
+                })
+
     doc_triggers = ["cert", "certificate", "marksheet", "pdf", "proof", "resume", "cv", "show", "image", "score", "marks"]
     explicit_ids = ["ijcrt", "ciphathon", "ignisia", "alpha", "vidhyashala", "upgrad", "sih", "sql", "power bi", "powerbi", "12th", "10th", "grand challenge"]
-    if not any(t in q for t in doc_triggers + explicit_ids):
-        return []
-
-    matches: List[Dict[str, str]] = []
-    for cert in CERTIFICATES.values():
-        if any(kw in q for kw in cert["keywords"]):
-            matches.append({
-                "id": cert["id"],
-                "title": cert["title"],
-                "type": cert["type"],
-                "url": cert["url"],
-                "thumb": cert["thumb"],
-                "issuer": cert["issuer"],
-            })
+    if any(t in q for t in doc_triggers + explicit_ids):
+        for cert in CERTIFICATES.values():
             if len(matches) >= max_items:
                 break
-    return matches
+            if any(kw in q for kw in cert["keywords"]):
+                matches.append({
+                    "id": cert["id"],
+                    "title": cert["title"],
+                    "type": cert["type"],
+                    "url": cert["url"],
+                    "thumb": cert["thumb"],
+                    "issuer": cert["issuer"],
+                })
+
+    return matches[:max_items]

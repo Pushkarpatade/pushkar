@@ -140,6 +140,41 @@ def _fast_deterministic_answer(query: str) -> Optional[Dict[str, Any]]:
             "eval_score": 0.99,
         }
 
+    # 8. Direct project fast-paths with working links, structured bullet highlights & honest scale context
+    if any(k in q for k in ["engineeros", "engineer os"]):
+        p = PROJECTS_CATALOG[0]
+        return {
+            "answer": (
+                "Hey! Happy to walk you through **EngineerOS**—it's my multi-agent LLM orchestration gateway:\n"
+                "• **Core Stack:** **LangGraph DAG routing** + **Upstash Redis semantic cache** + deterministic **prompt-injection guardrails**\n"
+                "• **Focus:** Cuts P99 latency via parallel orchestration & telemetry observability\n"
+                f"• **Live Working App:** {p['live_url']} (GitHub: {p['github_url']})\n"
+                "• **Current Stage:** Active build running on free cloud tier—so occasional cold starts or minor edge errors may happen while I keep scaling it up!"
+            ),
+            "attachments": [{
+                "id": p["id"], "title": p["name"], "type": "web",
+                "url": p["live_url"], "thumb": p["image"], "issuer": f"Live Working App • {p['domain']}"
+            }],
+            "eval_score": 0.99,
+        }
+
+    if any(k in q for k in ["fedid", "fed id", "fed-id", "sarang", "zkp"]):
+        p = next(x for x in PROJECTS_CATALOG if x["id"] == "fedid")
+        return {
+            "answer": (
+                "Sure! Here is **FedID**—my Zero-Knowledge Identity verification platform:\n"
+                "• **Investor Credential:** Backed by investor **Sarang** as a verified project credential\n"
+                "• **Architecture:** **Zero-Knowledge Proofs (ZKP)** + **Solidity Smart Contracts** + **React, Node.js & MongoDB**\n"
+                "• **Impact:** Validates identity trust attributes without exposing raw PII\n"
+                f"• **Open Live Portal:** {p['live_url']} (GitHub: {p['github_url']})"
+            ),
+            "attachments": [{
+                "id": p["id"], "title": p["name"], "type": "web",
+                "url": p["live_url"], "thumb": p["image"], "issuer": f"Live Working App • {p['domain']}"
+            }],
+            "eval_score": 0.99,
+        }
+
     return None
 
 
@@ -167,7 +202,7 @@ async def _gather_context_parallel(query: str) -> Dict[str, Any]:
         f"Education: {prof['university']} CGPA {prof['cgpa']} | Class 12th: 69.9% noted (69.2% / 346/500 CBSE 2023) | Class 10th: {prof['class_10']['score']} (CBSE 2021).",
         "Internships: " + " ; ".join(prof["internships"]),
         f"Research: {prof['research']}",
-        "Projects:\n" + "\n".join(f"- {p['name']} [{p['domain']}]: {p['summary']}" for p in projs),
+        "Projects:\n" + "\n".join(f"- {p['name']} [{p['domain']}]: {p['summary']} | Live: {p['live_url']} | GitHub: {p['github_url']}" for p in projs),
     ]
     if certs:
         ctx_lines.append("Matched Documents:\n" + "\n".join(f"- {c['title']} ({c['issuer']})" for c in certs))
@@ -238,11 +273,13 @@ async def gemini_reasoning_node(state: AgentState) -> AgentState:
     context = state.get("parallel_context", "")
 
     system_prompt = (
-        "You ARE Pushkar Patade speaking directly to a visitor/recruiter in warm, natural, human first-person ('I', 'my', 'me'). "
+        "You ARE Pushkar Patade talking naturally to a visitor or recruiter in warm, conversational, human first-person ('I', 'my', 'me'). "
         "Strict rules:\n"
-        "1. Answer ONLY what the user asked for—never dump unrelated facts (for example, do NOT mention 10th/12th scores, internships, or unrelated projects unless asked).\n"
-        "2. Adapt your tone to the user's role or question focus (e.g., AI/ML, Agentic AI, LLM Security, AI Evaluation, Latency/Redis Caching, or Full-Stack).\n"
-        "3. Keep answers crisp, conversational, and helpful (2-4 sentences or concise bullet points). Never invent facts outside Verified Context.\n\n"
+        "1. Answer ONLY what the user asked—never dump 10th/12th marks or unrelated facts unless asked.\n"
+        "2. Present structured answers in **scannable bullet points** (`• ...`) with **important keywords, numbers, metrics, and working URLs highlighted in bold (`**...**`)**.\n"
+        "3. Whenever discussing a project (like EngineerOS, FedID with investor Sarang, SentinelAI, BharatAgentic, VisionCheckout, TravelPilot), always include its **direct working Live URL** right inside the bullets.\n"
+        "4. Sound genuinely human & transparent: briefly note if relevant that these are active live builds (not all at full enterprise scale yet, and free cloud hosting may show occasional cold starts or edge hiccups that I am actively fixing).\n"
+        "5. Never invent facts outside Verified Context.\n\n"
         f"Verified Context:\n{context}"
     )
 
@@ -284,12 +321,17 @@ def _grounded_local_synthesis(query: str) -> str:
         )
     if any(k in q for k in ["llm", "agent", "ai", "ml", "project", "sentinel", "fedid", "bharat"]):
         return (
-            "My core work solves real-world problems with **Agentic AI, AI/ML & LLM Security**—including **EngineerOS** (LangGraph + Redis workspace), "
-            "**BharatAgentic MSME Navigator** (Groq + Qdrant RAG), **SentinelAI** (AI cyber defense & guardrails), **FedID ZKP**, and **VisionCheckout AI** (SIH ’25)."
+            "Hey! Here are the core **AI/ML, Agentic AI & Security** systems I've built & deployed:\n"
+            "• **EngineerOS** — LangGraph DAG + Upstash Redis cache + LLM Guardrails (**https://engineeros-web.onrender.com/**)\n"
+            "• **SentinelAI** — Autonomous AI SOC triage + Suricata/Wazuh (**https://sentinelai-soc.onrender.com/**)\n"
+            "• **BharatAgentic MSME** — Groq + Qdrant RAG + Self-eval (**https://bharat-msme-agentos.onrender.com/**)\n"
+            "• **FedID (Investor: Sarang)** — Zero-Knowledge Proof identity (**projects/fed-identity/index.html**)\n"
+            "• **Engineering Note:** These are active live builds scaling toward production—free-tier cold starts or occasional errors can happen as I keep improving latency & reliability."
         )
     return (
-        "Hey! This is Pushkar Patade — I focus on **AI/ML, Agentic AI (LangGraph), LLM Security, AI Evaluation, and Low-Latency Architecture**. "
-        "Let me know specifically what you'd like to explore—my projects, internships, certifications, or scores—and I'll give you the exact details!"
+        "Hey! I'm **Pushkar Patade** — great connecting with you:\n"
+        "• **Core Focus:** **AI/ML**, **Agentic AI (LangGraph)**, **LLM Security**, **AI Evaluation**, and **Sub-5ms Caching (Redis)**\n"
+        "• **Live Showcase:** Ask me about **EngineerOS**, **FedID (Investor: Sarang)**, **SentinelAI**, my **internships**, or **marksheets** and I'll drop direct working links & proofs!"
     )
 
 

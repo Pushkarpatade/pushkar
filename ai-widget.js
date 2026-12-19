@@ -182,6 +182,7 @@
   function formatAnswer(raw) {
     return escapeHtml(raw)
       .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/(https?:\/\/[^\s<)]+)/g, '<a href="$1" target="_blank" style="color:var(--accent); text-decoration:underline; word-break:break-all;">$1</a>')
       .replace(/\n/g, '<br/>');
   }
 
@@ -189,14 +190,17 @@
     if (!Array.isArray(attachments) || !attachments.length) return '';
     return '<div class="ai-att-list">' + attachments.map(att => {
       const isImg = att.type === 'image';
+      const isWeb = att.type === 'web';
+      const sub = isWeb ? 'Live Working App &bull; Launch' : (isImg ? 'Image Preview &bull; View Full' : 'PDF Document &bull; Open / Download');
+      const icon = isWeb ? 'fa-globe' : (isImg ? 'fa-image' : 'fa-file-pdf');
       return `
         <a href="${att.url}" target="_blank" class="ai-att-card">
           <img src="${att.thumb || att.url}" alt="${escapeHtml(att.title)}" />
           <div class="ai-att-meta">
             <div class="ai-att-title">${escapeHtml(att.title)}</div>
-            <div class="ai-att-sub">${isImg ? 'Image Preview &bull; View Full' : 'PDF Document &bull; Open / Download'}</div>
+            <div class="ai-att-sub">${sub}</div>
           </div>
-          <i class="fa-solid ${isImg ? 'fa-image' : 'fa-file-pdf'}" style="color:var(--accent); font-size:15px;"></i>
+          <i class="fa-solid ${icon}" style="color:var(--accent); font-size:15px;"></i>
         </a>
       `;
     }).join('') + '</div>';
