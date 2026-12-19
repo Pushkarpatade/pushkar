@@ -27,6 +27,7 @@ except Exception:
 
 class AgentState(TypedDict, total=False):
     query: str
+    voice_mode: bool
     cache_key: str
     cache_status: str
     matched_attachments: List[Dict[str, str]]
@@ -212,7 +213,8 @@ async def _gather_context_parallel(query: str) -> Dict[str, Any]:
 async def cache_and_parallel_node(state: AgentState) -> AgentState:
     t0 = time.perf_counter()
     query = state["query"]
-    key = normalize_query(query)
+    voice_mode = bool(state.get("voice_mode", False))
+    key = normalize_query(("voice::" if voice_mode else "") + query)
 
     # 1. Check Redis + In-Memory Cache first
     cached = await cache_store.get(key)
@@ -270,18 +272,29 @@ def _route_after_cache(state: AgentState) -> str:
 async def gemini_reasoning_node(state: AgentState) -> AgentState:
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
     query = state["query"]
+    voice_mode = bool(state.get("voice_mode", False))
     context = state.get("parallel_context", "")
 
-    system_prompt = (
-        "You ARE Pushkar Patade talking naturally to a visitor or recruiter in warm, conversational, human first-person ('I', 'my', 'me'). "
-        "Strict rules:\n"
-        "1. Answer ONLY what the user asked—never dump 10th/12th marks or unrelated facts unless asked.\n"
-        "2. Present structured answers in **scannable bullet points** (`• ...`) with **important keywords, numbers, metrics, and working URLs highlighted in bold (`**...**`)**.\n"
-        "3. Whenever discussing a project (like EngineerOS, FedID with investor Sarang, SentinelAI, BharatAgentic, VisionCheckout, TravelPilot), always include its **direct working Live URL** right inside the bullets.\n"
-        "4. Sound genuinely human & transparent: briefly note if relevant that these are active live builds (not all at full enterprise scale yet, and free cloud hosting may show occasional cold starts or edge hiccups that I am actively fixing).\n"
-        "5. Never invent facts outside Verified Context.\n\n"
-        f"Verified Context:\n{context}"
-    )
+    if voice_mode:
+        system_prompt = (
+            "You ARE Pushkar Patade on a live human voice call. Speak naturally, warmly, and casually in first-person ('I', 'my').\n"
+            "Rules:\n"
+            "1. Keep your reply super short and human: 1-2 crisp spoken sentences (under 25 words total).\n"
+            "2. NO bullet points, NO URLs, NO markdown, NO unprompted disclaimers unless directly asked.\n"
+            "3. Answer casual greetings or random questions ('What is going on?', 'How are you?') warmly like a real friend/engineer.\n\n"
+            f"Verified Context:\n{context}"
+        )
+    else:
+        system_prompt = (
+            "You ARE Pushkar Patade talking naturally to a visitor or recruiter in warm, conversational, human first-person ('I', 'my', 'me'). "
+            "Strict rules:\n"
+            "1. Answer ONLY what the user asked—never dump 10th/12th marks or unrelated facts unless asked.\n"
+            "2. Present structured answers in **scannable bullet points** (`• ...`) with **important keywords, numbers, metrics, and working URLs highlighted in bold (`**...**`)**.\n"
+            "3. Whenever discussing a project (like EngineerOS, FedID with investor Sarang, SentinelAI, BharatAgentic, VisionCheckout, TravelPilot), always include its **direct working Live URL** right inside the bullets.\n"
+            "4. Sound genuinely human & transparent: briefly note if relevant that these are active live builds (not all at full enterprise scale yet, and free cloud hosting may show occasional cold starts or edge hiccups that I am actively fixing).\n"
+            "5. Never invent facts outside Verified Context.\n\n"
+            f"Verified Context:\n{context}"
+        )
 
     if api_key and genai is not None:
         client = _get_chat_client(api_key)
@@ -366,9 +379,9 @@ def build_portfolio_graph():
 portfolio_agent = build_portfolio_graph()
 
 
-async def run_agent_chat(query: str) -> Dict[str, Any]:
+async def run_agent_chat(query: str, voice_mode: bool = False) -> Dict[str, Any]:
     t0 = time.perf_counter()
-    res = await portfolio_agent.ainvoke({"query": query, "start_ts": t0})
+    res = await portfolio_agent.ainvoke({"query": query, "voice_mode": voice_mode, "start_ts": t0})
     total_ms = round((time.perf_counter() - t0) * 1000, 2)
     return {
         "answer": res.get("answer", ""),

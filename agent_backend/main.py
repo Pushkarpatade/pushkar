@@ -169,7 +169,7 @@ async def voice_turn_endpoint(req: VoiceTurnRequest):
             **tts,
         }
 
-    chat_res = await run_agent_chat(transcript)
+    chat_res = await run_agent_chat(transcript, voice_mode=True)
     tts = await synthesize_voice_wav(chat_res["answer"], req.voice_name)
     return {
         "transcript": transcript,

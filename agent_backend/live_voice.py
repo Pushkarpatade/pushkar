@@ -5,6 +5,7 @@ import base64
 import json
 import os
 import re
+import struct
 import time
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Optional
@@ -29,17 +30,37 @@ VOICE_LIVE_MODELS = [
 ]
 
 VOICE_TTS_MODELS = [
-    os.getenv("GEMINI_TTS_MODEL", "gemini-3.8-flash-lite-tts"),
-    "gemini-3.8-flash-tts",
-    "gemini-2.5-flash-preview-tts",
+    os.getenv("GEMINI_TTS_MODEL", "gemini-2.5-flash-preview-tts"),
 ]
 
 VOICE_STT_MODELS = [
-    "gemini-3.5-transcribe",
     "gemini-3.5-flash-lite",
+    "gemini-3.5-transcribe",
 ]
 
 voice_audio_cache = DualLayerCache(ttl_seconds=3600)
+
+
+def _pcm24k_to_wav_bytes(pcm_bytes: bytes, sample_rate: int = 24000) -> bytes:
+    """Wrap raw 16-bit mono PCM bytes into a standard 44-byte RIFF/WAVE container."""
+    data_len = len(pcm_bytes)
+    header = struct.pack(
+        "<4sI4s4sIHHIIHH4sI",
+        b"RIFF",
+        36 + data_len,
+        b"WAVE",
+        b"fmt ",
+        16,
+        1,
+        1,
+        sample_rate,
+        sample_rate * 2,
+        2,
+        16,
+        b"data",
+        data_len,
+    )
+    return header + pcm_bytes
 
 
 def clean_speech_text(raw: str) -> str:
@@ -47,27 +68,84 @@ def clean_speech_text(raw: str) -> str:
     txt = re.sub(r"[•*_`#]", " ", txt)
     txt = re.sub(r"https?://\S+", "", txt)
     txt = re.sub(r"\s+", " ", txt).strip()
-    return txt[:650]
+    return txt[:240]
+
+
+async def _synthesize_via_native_live(spoken: str, voice_name: str = "Puck") -> Optional[bytes]:
+    """Generate WAV using the exact same gemini-2.5-flash-native-audio-latest Puck voice as Live WS."""
+    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    if not api_key or genai is None or types is None:
+        return None
+    client = _get_live_client(api_key, None)
+    cfg = types.LiveConnectConfig(
+        response_modalities=["AUDIO"],
+        thinking_config=types.ThinkingConfig(thinking_budget=0),
+        speech_config=types.SpeechConfig(
+            voice_config=types.VoiceConfig(prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name=voice_name))
+        ),
+        system_instruction=(
+            "You are a voice synthesizer for Pushkar Patade. Speak ONLY the exact text the user sends, "
+            "word for word, in a calm, warm, natural conversational tone. Add zero extra words or greetings."
+        ),
+    )
+    pcm_chunks = bytearray()
+
+    async def _run_once() -> None:
+        async with client.aio.live.connect(model=VOICE_LIVE_MODELS[0], config=cfg) as sess:
+            await sess.send_realtime_input(text=f"Speak this exact sentence naturally: {spoken}")
+            async for resp in sess.receive():
+                sc = getattr(resp, "server_content", None)
+                if not sc:
+                    continue
+                if getattr(sc, "model_turn", None) and sc.model_turn.parts:
+                    for part in sc.model_turn.parts:
+                        inline = getattr(part, "inline_data", None)
+                        if inline and getattr(inline, "data", None):
+                            pcm_chunks.extend(inline.data)
+                if getattr(sc, "turn_complete", False):
+                    break
+
+    try:
+        await asyncio.wait_for(_run_once(), timeout=8.0)
+    except Exception:
+        return None
+    if not pcm_chunks:
+        return None
+    return _pcm24k_to_wav_bytes(bytes(pcm_chunks), sample_rate=24000)
 
 
 async def synthesize_voice_wav(raw_text: str, voice_name: str = "Puck") -> Dict[str, Any]:
-    """Generate audio/wav voice from Gemini Neural TTS with sub-millisecond repeat caching."""
+    """Generate audio/wav in the exact same Puck voice as Live Call with sub-millisecond Redis/LRU caching."""
     spoken = clean_speech_text(raw_text)
     if not spoken:
         return {"audio_b64": None, "mime_type": None, "voice_model": "none", "tts_cache": "SKIP", "tts_ms": 0.0}
 
-    key = normalize_query(f"tts::{voice_name}::{spoken}")
+    key = normalize_query(f"tts_v2::{voice_name}::{spoken}")
     t0 = time.perf_counter()
     cached = await voice_audio_cache.get(key)
     if cached and cached.get("audio_b64"):
         return {
             "audio_b64": cached["audio_b64"],
             "mime_type": cached.get("mime_type", "audio/wav"),
-            "voice_model": cached.get("voice_model", "cache-wav"),
+            "voice_model": cached.get("voice_model", VOICE_LIVE_MODELS[0]),
             "tts_cache": "HIT",
             "tts_ms": round((time.perf_counter() - t0) * 1000, 2),
         }
 
+    # 1. Primary: Exact same gemini-2.5-flash-native-audio-latest Puck voice (~1.2-1.8s)
+    wav_bytes = await _synthesize_via_native_live(spoken, voice_name)
+    if wav_bytes:
+        b64 = base64.b64encode(wav_bytes).decode("ascii")
+        await voice_audio_cache.set(key, {"audio_b64": b64, "mime_type": "audio/wav", "voice_model": VOICE_LIVE_MODELS[0]})
+        return {
+            "audio_b64": b64,
+            "mime_type": "audio/wav",
+            "voice_model": VOICE_LIVE_MODELS[0],
+            "tts_cache": "MISS",
+            "tts_ms": round((time.perf_counter() - t0) * 1000, 2),
+        }
+
+    # 2. Secondary fallback: Standard Gemini TTS if Live connect hits transient rate limit
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
     if api_key and genai is not None and types is not None:
         client = genai.Client(api_key=api_key)
@@ -294,6 +372,8 @@ async def handle_live_voice_websocket(ws: WebSocket) -> None:
                                         async with send_lock:
                                             await session.send_realtime_input(audio_stream_end=True)
                                             await session.send_realtime_input(text=data["text"])
+                                    elif kind == "ping":
+                                        pass
                                     elif kind == "end_audio":
                                         async with send_lock:
                                             await session.send_realtime_input(audio_stream_end=True)

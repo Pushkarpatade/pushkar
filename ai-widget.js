@@ -467,7 +467,7 @@ registerProcessor('pushkar-pcm-player', PcmStreamPlayer);
   const PRE_ROLL_MAX = 6;
   const FAST_END_MS = 750;
   const IDLE_GUARDRAIL_MS = 9500;
-  const RESPONSE_WATCHDOG_MS = 4800;
+  const RESPONSE_WATCHDOG_MS = 6500;
   let idleTimer = null;
   let idleCheckinCount = 0;
   let drainSafetyTimer = null;
@@ -1016,8 +1016,8 @@ registerProcessor('pushkar-pcm-player', PcmStreamPlayer);
             }
           } else if (wsReady) {
             keepAliveTick += 1;
-            if (keepAliveTick % 8 === 0) {
-              liveWs.send(new Int16Array(pcm16.length).buffer);
+            if (keepAliveTick % 120 === 0) {
+              liveWs.send(JSON.stringify({ type: 'ping' }));
             }
           }
         } else {
