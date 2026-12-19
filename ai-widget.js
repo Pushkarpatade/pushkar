@@ -598,16 +598,26 @@ registerProcessor('pushkar-pcm-player', PcmStreamPlayer);
   }
 
   function speakWithWebSpeech(txt, onDone) {
-    if (!('speechSynthesis' in window) || !txt) { onDone(); return; }
+    let finished = false;
+    const safeDone = () => {
+      if (finished) return;
+      finished = true;
+      onDone();
+    };
+    if (!('speechSynthesis' in window) || !txt) { safeDone(); return; }
+    const clean = String(txt).replace(/\*\*/g, '').replace(/[•*_`#]/g, ' ').trim();
+    const maxSpeechMs = Math.min(9500, Math.max(2200, clean.length * 75));
+    const safety = setTimeout(safeDone, maxSpeechMs);
     try {
       window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(String(txt).replace(/\*\*/g, '').replace(/[•*_`#]/g, ' ').trim());
+      const u = new SpeechSynthesisUtterance(clean);
       u.rate = 0.96;
-      u.onend = onDone;
-      u.onerror = onDone;
+      u.onend = () => { clearTimeout(safety); safeDone(); };
+      u.onerror = () => { clearTimeout(safety); safeDone(); };
       window.speechSynthesis.speak(u);
     } catch (e) {
-      onDone();
+      clearTimeout(safety);
+      safeDone();
     }
   }
 

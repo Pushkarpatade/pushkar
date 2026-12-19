@@ -152,6 +152,10 @@ async def voice_turn_endpoint(req: VoiceTurnRequest):
         except Exception:
             transcript = ""
 
+    t_low = transcript.strip().lower()
+    if t_low in {"<noise>", "[noise]", "(noise)", "noise", "inaudible", "<unk>", "...", "."} or len(t_low) <= 1:
+        transcript = ""
+
     if not transcript:
         fallback_msg = "Hello! This is me, Pushkar Patade. I did not catch that clearly—could you please repeat your question?"
         tts = await synthesize_voice_wav(fallback_msg, req.voice_name)
