@@ -83,7 +83,7 @@
             <strong>Pushkar AI Agent</strong>
             <span class="ai-chip-mini">LangGraph &bull; Cache</span>
           </div>
-          <div class="ai-subtitle" id="ai-engine-status">Sub-5ms Cache + Parallel RAG + Live Voice</div>
+          <div class="ai-subtitle" id="ai-engine-status">AI &amp; Cybersecurity | Agentic AI | LLM Security | RAG</div>
         </div>
         <div class="ai-head-actions">
           <button type="button" class="ai-icon-btn" id="ai-open-call-btn" title="Start Real-Time Voice Call">
@@ -109,7 +109,7 @@
       <div class="ai-messages" id="ai-messages">
         <div class="ai-msg ai-msg-bot">
           <div class="ai-msg-body">
-            Hello! This is me, <strong>Pushkar Patade</strong> — AI/ML, Agentic AI &amp; LLM Security Engineer. How can I help you today? Ask me anything specific or tap the microphone for a <strong>real-time voice conversation in any language</strong>!
+            Hello! I’m <strong>Pushkar Patade</strong>, a computer science student focused on AI and cybersecurity, agentic AI, LLM security, AI SOC workflows, and RAG. Explore my projects or ask about my experience.
           </div>
         </div>
       </div>
