@@ -1,7 +1,7 @@
 {
   "name": "pushkar-patade-portfolio",
   "version": "1.0.0",
-  "description": "Portfolio of Pushkar Patade - Cybersecurity, MERN Stack & AI Engineer",
+  "description": "Portfolio of Pushkar Patade: AI and cybersecurity, agentic AI, LLM security, AI SOC, and RAG.",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
