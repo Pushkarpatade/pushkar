@@ -343,7 +343,7 @@ const labData = {
         return {**state, "cache_status": "MISS", "context": certs + projs}`,
     badge: 'CORE MECHANIC: LANGGRAPH + REDIS CACHE + PARALLEL FAN-OUT',
     title: 'Low-Latency Agentic AI & AI Evaluation',
-    desc: 'Repeated queries (12th marks, CGPA, certificates) return in <strong>&lt;5 ms</strong> from the Redis + in-memory cache layer without wasting LLM tokens. Open-ended queries run parallel async context fan-out into Gemini + grounded AI Evaluation scoring.'
+    desc: 'The assistant can reuse cached responses for repeated questions. New queries may call configured AI services, and outputs should be reviewed before relying on them.'
   },
   jwt: {
     filename: 'zero_trust_isolation_forest.py',
