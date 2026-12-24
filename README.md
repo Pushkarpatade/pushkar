@@ -23,9 +23,15 @@ These are prototypes at different stages, not claims of production readiness. Ea
 - [TRAVEL-AGENT](https://github.com/Pushkarpatade/TRAVEL-AGENT) is a Phase 1 deployment/configuration snapshot; the complete source is in [travel-agent-final99](https://github.com/Pushkarpatade/travel-agent-final99).
 - [FedID](https://github.com/Pushkarpatade/fed-idnetity) is an identity-verification UI concept, not a production identity or ZKP service.
 
-## Engineering themes
+## Architecture patterns in the projects
 
-The projects explore LLM provider integration, LangGraph workflows, tool routing, retrieval-augmented generation, vector embeddings, caching, and asynchronous work where calls are independent. These patterns are used only where appropriate in an individual project; they are not features of every repository. Performance claims should be backed by reproducible benchmarks. Production systems additionally need strong authentication and authorization, secret management, observability, privacy controls, evaluation, and tested failure handling.
+- **EngineerOS:** LangGraph state routing and specialized agents, a Redis-backed result cache with TTL/telemetry, and an embeddings-to-Qdrant retrieval path.
+- **TravelPilot:** A LangGraph planning workflow that composes search, weather, maps, budget, and conflict-checking tools.
+- **SentinelAI:** Security-event ingestion, rule-based checks and correlation, incident records, and analyst-reviewed AI summaries; response execution is disabled.
+- **VisionCheckout:** Visual product candidates flow through a catalog and review gate; uncertain matches are not treated as verified SKUs.
+- **BharatAgentic:** Sample-document extraction, illustrative checks, scheme retrieval, and generated drafts; no government portal integration.
+
+These are project-specific implementations, not features of every repository. Use bounded timeouts and retries for external services, parallelize only independent work, and measure end-to-end p95/p99 latency before claiming performance. Production systems also need tested authentication and authorization, secret management, privacy controls, observability, evaluation, and failure handling.
 
 ## Site architecture
 
