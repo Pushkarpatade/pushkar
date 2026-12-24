@@ -99,9 +99,9 @@
       </div>
 
       <div class="ai-quick-chips">
-        <button type="button" class="ai-quick-chip" data-q="What is your CGPA?">CGPA</button>
-        <button type="button" class="ai-quick-chip" data-q="What is your 12th score?">12th Score (69.9)</button>
-        <button type="button" class="ai-quick-chip" data-q="What is your 10th score?">10th Marksheet</button>
+        <button type="button" class="ai-quick-chip" data-q="What are Pushkar’s technical focus areas?">Focus Areas</button>
+        <button type="button" class="ai-quick-chip" data-q="What experience does Pushkar have?">Experience</button>
+        <button type="button" class="ai-quick-chip" data-q="What projects has Pushkar built?">Projects</button>
         <button type="button" class="ai-quick-chip" data-q="Give me your Resume PDF">Resume PDF</button>
         <button type="button" class="ai-quick-chip" data-q="What problems can you solve for our AI engineering team?">Problems I Solve</button>
       </div>
@@ -118,7 +118,7 @@
         <button type="button" class="ai-mic-btn" id="ai-mic-btn" title="Start Live Voice Call">
           <i class="fa-solid fa-microphone"></i>
         </button>
-        <input type="text" id="ai-chat-input" placeholder="Ask CGPA, 12th score, AI Guardrails..." autocomplete="off" />
+        <input type="text" id="ai-chat-input" placeholder="Ask about AI, cybersecurity, projects, or experience..." autocomplete="off" />
         <button type="submit" class="ai-send-btn" title="Send">
           <i class="fa-solid fa-arrow-up"></i>
         </button>
